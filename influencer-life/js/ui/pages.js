@@ -24,7 +24,7 @@
       h += '<div class="card" style="padding:4px 14px">' + list.map(function (c) {
         let r = '';
         if (c.reply) r = '<div class="reply"><b>' + esc(G.s.profile.nick) + '</b> ' + esc(c.reply.text) + '</div><div class="reply"><b>' + esc(c.nick) + '</b> ' + esc(c.reply.back) + '</div>';
-        else if (replyOpen === c.id) r = '<div class="reply-tones"><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="kind">🥰 다정하게</button><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="wit">😜 재치 있게</button><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="firm">😐 단호하게</button></div>';
+        else if (replyOpen === c.id) r = '<div class="reply-tones"><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="kind">🥰 다정하게</button><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="wit">😜 재치 있게</button><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="firm">😐 단호하게</button></div><div class="tinrow"><input class="tin" id="rin" maxlength="80" placeholder="직접 답글 쓰기" autocomplete="off"><button class="btn sm" data-a="replytxt" data-p="' + p.id + '" data-c="' + c.id + '">등록</button></div>';
         return '<div class="cmt' + (c.tone === 'n' ? ' neg' : '') + '">' + UI.vnAv(c.nick) + '<div class="grow"><div class="who">' + esc(c.nick) + (c.fan ? '<span class="fanb">팬</span>' : '') + ' <span class="tiny">' + G.ago(c.t) + '</span></div><div class="body">' + esc(c.text) + '</div>' +
           '<div class="acts"><button class="' + (c.liked ? 'on' : '') + '" data-a="clike" data-p="' + p.id + '" data-c="' + c.id + '" data-quiet="1">' + (c.liked ? '♥' : '♡') + ' ' + U.fmt(c.likes + (c.liked ? 1 : 0)) + '</button>' + (c.reply ? '<span>답글 ' + c.rc + '</span>' : '<button data-a="ropen" data-c="' + c.id + '">답글 달기' + (c.rc ? ' · ' + c.rc : '') + '</button>') + '</div>' + r + '</div></div>';
       }).join('') + '</div>';
@@ -37,6 +37,12 @@
   UI.on('reply', function (d) {
     const r = G.replyComment(d.p, d.c, d.t); replyOpen = null;
     if (r) { IL.Sfx.play(r.good ? 'pop' : 'bad'); UI.toast(r.good ? '답글을 남겼어요 💬' : '답글이 역효과를 냈어요…'); }
+    rerender(); UI.syncNotifs(); UI.drain(true);
+  });
+  UI.on('replytxt', function (d) {
+    const el = UI.$('#rin'), text = el ? el.value.trim() : ''; if (!text) { UI.toast('답글을 입력해 주세요'); return; }
+    const r = G.replyComment(d.p, d.c, 'kind', text); replyOpen = null;
+    if (r) { IL.Sfx.play(r.good ? 'pop' : 'bad'); UI.toast(r.tone === 'rude' ? '말이 좀 셌어요… 캡처될 수도 있어요' : r.good ? '답글을 남겼어요' : '답글이 역효과를 냈어요…'); }
     rerender(); UI.syncNotifs(); UI.drain(true);
   });
   UI.on('pclose', function (d) { G.togglePostComments(d.id); rerender(); });
@@ -219,8 +225,8 @@
   UI.pages.adreward = {
     title: '보상 광고',
     render: function () {
-      const s = G.s, left = G.AD_LIMIT - s.adsToday;
-      let h = '<div class="card"><div class="bold">짧은 광고를 보고 보너스를 받을 수 있어요</div><div class="sub" style="margin-top:4px">광고는 선택 사항이에요. 보지 않아도 게임 진행에 아무 문제가 없습니다.</div><div class="chips" style="margin-top:10px"><span class="chip ' + (left ? 'pc' : 'bad') + '">오늘 남은 횟수 ' + left + ' / ' + G.AD_LIMIT + '</span></div></div>';
+      const s = G.s, left = G.adLimit() - s.adsToday;
+      let h = '<div class="card"><div class="bold">짧은 광고를 보고 보너스를 받을 수 있어요</div><div class="sub" style="margin-top:4px">광고는 선택 사항이에요. 보지 않아도 게임 진행에 아무 문제가 없습니다.</div><div class="chips" style="margin-top:10px"><span class="chip ' + (left ? 'pc' : 'bad') + '">오늘 남은 횟수 ' + left + ' / ' + G.adLimit() + '</span></div></div>';
       D.adRewards.forEach(function (r) {
         const lock = r.id === 'live2x' && !G.unlocked('live');
         h += '<div class="item"><span class="ie">' + r.emoji + '</span><div class="grow"><div class="bold">' + r.name + '</div><div class="tiny">' + r.desc + (r.boost && s.boosts[r.boost] ? ' · 보유 ×' + s.boosts[r.boost] : '') + '</div></div><button class="btn sm" data-a="watchad" data-id="' + r.id + '"' + (left <= 0 || lock ? ' disabled' : '') + '>▶ 광고 보기</button></div>';
@@ -229,7 +235,7 @@
     }
   };
   UI.on('watchad', function (d) {
-    if (G.s.adsToday >= G.AD_LIMIT) return;
+    if (G.s.adsToday >= G.adLimit()) return;
     IL.Ads.showRewarded().then(function (ok) {
       if (!ok) { UI.toast('광고를 끝까지 봐야 보상을 받을 수 있어요'); return; }
       const r = G.claimAdReward(d.id);
@@ -247,8 +253,7 @@
       return '<div class="card">' + tg('sound', '🔊 효과음', m.sound !== false) + tg('vibe', '📳 진동', m.vibe !== false) + '</div>' +
         '<div class="sec-title">게임</div><div class="card"><div class="kv"><span>진행 시간</span><b>' + G.timeLabel() + '</b></div><div class="kv"><span>자동 저장</span><b class="pos">켜짐</b></div><div class="kv"><span>수집한 엔딩</span><b>' + (m.endings || []).length + ' / ' + D.endings.length + '</b></div></div>' +
         '<div class="btns col"><button class="btn line" data-a="retire">🎬 은퇴하고 엔딩 보기</button><button class="btn line" data-a="exportsave">📤 세이브 내보내기</button><button class="btn line" data-a="importsave">📥 세이브 불러오기</button><button class="btn line" data-a="tostart">🏠 시작 화면으로</button><button class="btn red" data-a="wipe">🗑️ 데이터 초기화</button></div>' +
-        '<div class="sec-title">정식판</div><div class="card"><div class="kv"><span>구매 상태</span><b class="' + (IL.Pay.owned() ? 'pos' : '') + '">' + (!C.paywall ? '제한 없음' : IL.Pay.owned() ? '정식판 이용 중' : '체험판 (' + U.comma(C.trialFollowers) + '명까지)') + '</b></div><div class="kv"><span>가격</span><b>' + U.comma(C.price) + '원 · 1회 구매</b></div>' +
-        (C.paywall && !IL.Pay.owned() ? '<button class="btn" style="margin-top:10px" data-a="buyfull">정식판 구매하기</button>' : '') + '</div>' +
+        '<div class="sec-title">스토어</div><div class="card"><div class="kv"><span>광고 제거</span><b>' + (G.noAds() ? '적용 중' : '미구매') + '</b></div><div class="kv"><span>크리에이터 패스</span><b>' + (G.hasPass() ? '이용 중' : '미구매') + '</b></div><button class="btn ghost" style="margin-top:10px" data-a="open" data-p="store">스토어 열기</button></div>' +
         '<p class="tiny center" style="margin-top:14px">인플루언서 되기 v' + C.version + '<br>이 게임에 등장하는 플랫폼·인물·브랜드는 모두 가상입니다.</p>';
     }
   };

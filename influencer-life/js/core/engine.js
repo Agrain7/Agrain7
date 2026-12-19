@@ -29,13 +29,18 @@
     notify('sys', '🎉', D.platforms[S.plat].name + '에 오신 걸 환영해요! 첫 게시물을 올려 보세요.', { s: 'create' });
     commPost('world');
     commPost('world');
+    migrate();
     G.save();
     return S;
   };
   G.load = function () { const s = IL.Store.load(); if (s) { S = s; migrate(); } return S; };
   G.save = function () { if (S) return IL.Store.save(S); };
   G.reset = function () { S = null; IL.Store.clear(); };
-  function migrate() { S.usedEvt = S.usedEvt || []; S.queue = S.queue || []; S.flags = S.flags || {}; }
+  function migrate() {
+    S.usedEvt = S.usedEvt || []; S.queue = S.queue || []; S.flags = S.flags || {};
+    S.dms = S.dms || []; S.gems = S.gems || 0; S.hist.dms = S.hist.dms || 0; S.hist.exposed = S.hist.exposed || 0;
+    S.life = S.life || { house: 0, car: 0, staff: {}, biz: {}, donated: 0 };
+  }
 
   /* ═════════ 기본 접근자 ═════════ */
   G.plat = function () { return D.platforms[S.plat]; };
@@ -49,11 +54,11 @@
   G.unlocked = function (key) { const u = D.unlocks.find(function (x) { return x.key === key; }); return !!u && S.peakF >= u.f; };
   G.call = function () { return S.profile.call === '님' ? S.profile.nick + '님' : S.profile.call; };
   G.hasItem = function (id) { return S.inv.indexOf(id) >= 0; };
-  G.equip = function (key) { let v = 0; D.shop.forEach(function (it) { if (it.fx && it.fx[key] && G.hasItem(it.id)) v += it.fx[key]; }); return v; };
+  G.equip = function (key) { let v = 0; D.shop.forEach(function (it) { if (it.fx && it.fx[key] && G.hasItem(it.id)) v += it.fx[key]; }); return v + (G.lifeBonus ? G.lifeBonus(key) : 0); };
   G.post = function (id) { return S.posts.find(function (p) { return p.id === id; }); };
   function vars(extra) {
     const p = G.plat();
-    return Object.assign({ nick: S.profile.nick, call: G.call(), plat: p.name, unit: p.unit, F: U.fmt(S.f) }, extra || {});
+    return Object.assign({ nick: S.profile.nick, call: G.call(), plat: p.name, unit: p.unit, F: U.fmt(S.f), fans: S.profile.fandom || '팬들' }, extra || {});
   }
   G.fill = function (str, extra) { return U.fill(str, vars(extra)); };
 
@@ -97,6 +102,7 @@
           notify('sys', '🔓', '새 기능 해금: ' + u.name, null, true);
           if (u.key === 'fandom') fanAccount();
           if (u.key === 'celeb') queue({ kind: 'celeb' });
+          if (u.key === 'gb' && !S.profile.fandom) queue({ kind: 'fanname' });
         }
       });
       const li = G.levelIdx(S.peakF);
@@ -124,6 +130,7 @@
     if (persona && (persona.id === 'hater' || persona.id === 'troll' || persona.id === 'passer' || persona.id === 'indifferent') && U.rnd() < 0.5) {
       const a = U.pick(D.nickAnon); return a === 'user' ? 'user' + U.ri(1000, 99999) : a + (U.rnd() < 0.5 ? U.ri(1, 999) : '');
     }
+    if (persona && persona.id === 'fandom' && S.profile.fandom && U.rnd() < 0.5) return S.profile.fandom + U.ri(1, 99) + '호';
     if (persona && persona.id === 'fandom') return S.profile.nick.slice(0, 6) + U.pick(['사랑단', '지킴이', '_팬', '덕후', '러버', '최애']);
     if (persona && persona.id === 'rivalfan') return U.pick(['only_', 'love_', '찐']) + (pickRival() || D.rivals[0]).name;
     return U.pick(D.nickA) + U.pick(D.nickB) + (U.rnd() < 0.25 ? U.ri(1, 99) : '');
@@ -174,6 +181,7 @@
       else if (r < 0.62 && ctx.tags.length && !p.tags && ['fan', 'follower', 'passer', 'praiser', 'joker', 'empath', 'immersed', 'asker', 'moved', 'memer', 'oldfan'].indexOf(p.id) >= 0 && U.rnd() < 0.55) pool = D.cmtTag[U.pick(ctx.tags)];
       else if (r > 0.86 && ['follower', 'passer', 'oldfan', 'praiser'].indexOf(p.id) >= 0) pool = D.cmtStage[stage()];
     }
+    if (!pool && p.fan && S.profile.fandom && U.rnd() < 0.3) pool = D.cmtFandom;
     const line = freshLine(pool) || freshLine(D.cmtPersona[p.id]);
     return G.fill(line, { rival: rival });
   }
@@ -201,12 +209,20 @@
   }
 
   /* 내 답글 */
-  G.replyComment = function (postId, cmtId, tone) {
+  G.replyComment = function (postId, cmtId, tone, text) {
     const post = G.post(postId); if (!post) return null;
     const c = post.cmts.find(function (x) { return x.id === cmtId; }); if (!c || c.reply) return null;
-    const mine = U.pick(D.myReplies[tone]);
+    let rude = false;
+    if (text) { const rt = G.readTone(text); rude = rt === 'rude'; tone = rt === 'wit' ? 'wit' : rt === 'firm' ? 'firm' : 'kind'; }
+    const mine = text || U.pick(D.myReplies[tone]);
     let back, good = true;
-    if (c.tone === 'n') {
+    if (rude) {
+      /* 직접 쓴 막말: 가끔은 사이다, 대개는 박제 */
+      if (c.tone === 'n') { good = U.rnd() < 0.3; back = good ? U.pick(['…', '(댓글을 삭제했습니다)', '헐 세다']) : U.pick(D.cmtSit.replyNeg); fx(good ? { buzz: 2 } : { contro: 2.5, like: -1.5 }); }
+      else { good = false; back = U.pick(['헐… 팬이었는데 실망이에요', '이렇게 말할 줄은 몰랐네요', '캡처했습니다']); fx({ like: -2.5, loyal: -2, contro: 2 }); }
+      if (!good && S.f >= 500 && U.rnd() < 0.55) G.expose('n', mine);
+      tone = 'rude';
+    } else if (c.tone === 'n') {
       const p = tone === 'firm' ? 0.5 + S.stats.trust / 400 : tone === 'wit' ? 0.62 : 0.55;
       good = U.rnd() < p;
       back = U.pick(good ? D.cmtSit.replySoft : D.cmtSit.replyNeg);
@@ -257,7 +273,7 @@
     });
   };
   function postsWithin(h) { return S.posts.filter(function (p) { return S.t - p.t < h && !p.story; }).length; }
-  G.fatigue = function () { const free = G.plat().fatigueFree, n = postsWithin(24); return n < free ? 1 : Math.pow(0.8, n - free + 1); };
+  G.fatigue = function () { const free = G.plat().fatigueFree + Math.round(G.equip('free')), n = postsWithin(24); return n < free ? 1 : Math.pow(0.8, n - free + 1); };
   G.timeBoost = function () { const h = G.hour(); return h >= 18 && h <= 23 ? 1.15 : h < 6 ? 0.8 : h >= 12 && h <= 13 ? 1.05 : 1; };
 
   /* 게시물 업로드: 성과 계산의 중심 */
@@ -503,7 +519,8 @@
     else if (act === 'collab') {
       const ratio = (S.f + 1000) / (rs.f + 1000);
       const p = U.clamp(0.15 + rs.rel / 120 + Math.min(0.4, ratio * 0.3), 0.03, 0.92);
-      if (U.rnd() < p) {
+      const ticket = !!S.flags.collabTicket; if (ticket) S.flags.collabTicket = 0;
+      if (ticket || U.rnd() < p) {
         const gain = Math.round(Math.min(rs.f, S.f * 3 + 2000) * U.rr(0.02, 0.05));
         rs.rel = U.clamp(rs.rel + 12, -100, 100); S.hist.collabs++; addF(gain); fx({ buzz: 4, like: 1 });
         commPost('rival', { rival: r.name });
@@ -662,7 +679,7 @@
     const c = S.crisis; if (!c) return;
     const loss = Math.round(S.f * (c.heat / 100) * 0.0011 * (0.5 + c.sev / 2) * (1.2 - S.stats.loyal / 160));
     if (loss > 0) { addF(-loss); c.lost += loss; }
-    c.heat -= c.responded ? 2.4 : 0.55;
+    c.heat -= (c.responded ? 2.4 : 0.55) * (1 + G.equip('calm'));
     if (!c.responded && (S.t - c.t0) % 24 === 23) { fx({ trust: -2 }); notify('contro', '⏰', '논란에 아직 대응하지 않았어요. 실망한 사람들이 떠나고 있습니다.', { s: 'crisis' }, true); }
     if (c.lost > 300 && (S.t - c.t0) % 12 === 6) notify('unfollow', '💔', G.plat().unit + ' ' + U.fmt(c.lost) + '명이 떠났어요.', { s: 'crisis' });
     /* 몰락 판정 */
@@ -683,7 +700,7 @@
         return (x.fit.indexOf(S.profile.cat) >= 0 ? 5 : 1) * (x.big ? 1.5 : 1);
       });
       if (b) {
-        const pay = Math.round(b.pay * P.payMult * payScale() * (0.7 + S.stats.trust / 160) * (0.8 + S.brandRep / 200) * (S.flags.agency ? 1.2 : 1) * fitScore(b) * U.rr(0.85, 1.15) / 1000) * 1000;
+        const pay = Math.round(b.pay * P.payMult * payScale() * (0.7 + S.stats.trust / 160) * (0.8 + S.brandRep / 200) * (S.flags.agency ? 1.2 : 1) * (1 + G.equip('pay')) * fitScore(b) * U.rr(0.85, 1.15) / 1000) * 1000;
         S.offers.push({ uid: U.id('o'), type: 'ad', ref: b.id, pay: pay, exp: day + 3 });
         notify('offer', '💼', '광고 제안 도착! ' + b.brand + ' — ' + b.item + ' (' + U.won(pay) + ')', { s: 'biz' }, true);
       }
@@ -789,11 +806,12 @@
   /* ═════════ 광고 시청 보상 ═════════ */
   G.AD_LIMIT = 5;
   G.claimAdReward = function (id) {
-    if (S.adsToday >= G.AD_LIMIT) return { error: '오늘은 더 볼 수 없어요' };
+    if (S.adsToday >= (G.adLimit ? G.adLimit() : G.AD_LIMIT)) return { error: '오늘은 더 볼 수 없어요' };
     const r = D.adRewards.find(function (x) { return x.id === id; }); if (!r) return { error: '없는 보상' };
     S.adsToday++;
     let text = r.name;
     if (r.boost) S.boosts[r.boost] = (S.boosts[r.boost] || 0) + r.n;
+    if (r.gems) S.gems = (S.gems || 0) + r.gems;
     if (r.followers) { const n = Math.round(15 + S.f * U.rr(0.008, 0.016)); addF(n); text = G.plat().unit + ' +' + U.fmt(n) + '명'; }
     G.save();
     return { ok: true, text: text };
@@ -857,6 +875,7 @@
     if (S.t - S.lastPostT > 72 && S.f >= 3000 && U.rnd() < 0.5) commPost('idle');
     if (S.flags.fanAccount && U.rnd() < 0.08) { notify('fan', '🏰', G.fill(U.pick(D.notifTpl.fanacc)), { s: 'comm' }); commPost('fan'); }
     if (G.unlocked('fan') && S.stats.loyal > 50 && U.rnd() < 0.1) commPost('fan');
+    if (G.onNewDay) G.onNewDay();
   }
 
   /* ═════════ 라이브 방송 ═════════ */
@@ -1015,7 +1034,7 @@
     D.achievements.forEach(function (a) {
       if (S.ach.indexOf(a.id) >= 0) return;
       let ok = false; try { ok = a.check(S); } catch (e) { ok = false; }
-      if (ok) { S.ach.push(a.id); queue({ kind: 'ach', id: a.id }); notify('ach', '🏅', '업적 달성: ' + a.name + ' — 칭호 "' + a.title + '" 획득', { s: 'ach' }); }
+      if (ok) { S.ach.push(a.id); S.gems = (S.gems || 0) + 3; queue({ kind: 'ach', id: a.id }); notify('ach', '🏅', '업적 달성: ' + a.name + ' — 칭호 "' + a.title + '" 획득', { s: 'ach' }); }
     });
   };
   G.setTitle = function (achId) { const a = D.achievements.find(function (x) { return x.id === achId; }); S.profile.title = a && S.ach.indexOf(achId) >= 0 ? a.title : null; G.save(); };

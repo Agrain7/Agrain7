@@ -18,7 +18,7 @@
   function startScreen() {
     const save = IL.Store.load(), meta = IL.Store.meta(), seen = (meta.endings || []).length;
     const fl = ['💬', '❤️', '🔔', '📸', '🎬', '⭐', '🔥', '👥'].map(function (e, i) { return '<span style="left:' + (6 + i * 12) + '%;top:' + [12, 70, 30, 82, 18, 60, 44, 8][i] + '%;animation-delay:' + (i * 0.7) + 's">' + e + '</span>'; }).join('');
-    return '<div class="floaters">' + fl + '</div><div class="start"><div class="logo">🌟</div><h1>인플루언서 되기</h1><div class="en">INFLUENCER LIFE</div>' +
+    return '<div class="floaters">' + fl + '</div><div class="start"><div class="logo"><svg viewBox="0 0 24 24" width="46" height="46" fill="#fff"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.100 20.6l1.3-6.6L2.500 9.400l6.600-.8z"/></svg></div><h1>인플루언서 되기</h1><div class="en">INFLUENCER LIFE</div>' +
       '<p class="sub" style="max-width:280px;margin:6px 0 18px">팔로워 0명에서 시작하는<br>나만의 인터넷 유명인 인생</p>' +
       '<div class="btns col" style="width:100%;max-width:300px">' +
       (save && !save.ended ? '<button class="btn" data-a="continue">이어하기 · ' + esc(save.profile.nick) + ' (' + U.fmt(save.f) + '명)</button><button class="btn line" data-a="newgame">새 게임</button>' :
@@ -36,7 +36,7 @@
   function accountScreen() {
     const st = UI.setup, p = D.platforms[st.plat];
     return '<div class="step-head"><div class="n">STEP 2 / 3 · ' + p.name + '</div><h2>계정을 만들어요</h2></div>' +
-      '<div class="center" style="margin-bottom:14px"><span class="av xl" id="avPrev" style="background:' + st.bg + '">' + st.emoji + '</span></div>' +
+      '<div class="center" style="margin-bottom:14px">' + UI.av({ emoji: st.emoji, bg: st.bg, img: st.img }, 'xl') + '<div style="margin-top:10px"><label class="btn line sm">갤러리에서 사진 선택<input type="file" accept="image/*" data-file="setupav" hidden></label>' + (st.img ? ' <button class="btn ghost sm" data-a="clearav">사진 지우기</button>' : '') + '</div></div>' +
       '<div class="field"><label>프로필 이미지</label><div class="pick-grid">' + D.avatars.map(function (e) { return '<button data-a="pickav" data-e="' + e + '" class="' + (e === st.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div>' +
       '<div class="swatches">' + D.avatarBgs.map(function (c) { return '<button data-a="pickbg" data-c="' + c + '" class="' + (c === st.bg ? 'on' : '') + '" style="background:' + c + '" aria-label="배경색"></button>'; }).join('') + '</div></div>' +
       '<div class="field"><label>닉네임</label><input id="inNick" maxlength="12" placeholder="예: 말랑복숭아" value="' + esc(st.nick) + '" autocomplete="off"></div>' +
@@ -64,6 +64,8 @@
   function G_theme(plat) { const c = D.platforms[plat].color; g.document.documentElement.style.setProperty('--pc', c); g.document.documentElement.style.setProperty('--pc-soft', 'color-mix(in srgb, ' + c + ' 14%, #fff)'); }
   UI.on('setupback', function () { keep(); const st = UI.setup; st.step = st.step === 'cat' ? 'account' : st.step === 'account' ? 'plat' : 'start'; UI.render(); if (st.plat && st.step !== 'start') G_theme(st.plat); });
   UI.on('pickav', function (d) { keep(); UI.setup.emoji = d.e; UI.refreshSetup(); });
+  UI.on('clearav', function () { keep(); UI.setup.img = null; UI.refreshSetup(); });
+  UI.keepSetup = keep;
   UI.on('pickbg', function (d) { keep(); UI.setup.bg = d.c; UI.refreshSetup(); });
   UI.on('pickcall', function (d) { keep(); UI.setup.call = d.c; UI.refreshSetup(); });
   UI.on('pickcat', function (d) { UI.setup.cat = d.c; UI.refreshSetup(); });
@@ -77,10 +79,11 @@
   UI.on('creategame', function () {
     const st = UI.setup; if (!st.cat) return;
     G.reset();
-    G.newGame({ plat: st.plat, nick: st.nick, bio: st.bio, avatar: { emoji: st.emoji, bg: st.bg }, call: st.call, cat: st.cat, concept: st.concept });
+    G.newGame({ plat: st.plat, nick: st.nick, bio: st.bio, avatar: { emoji: st.emoji, bg: st.bg, img: st.img || null }, call: st.call, cat: st.cat, concept: st.concept });
     UI.setup = null; UI.tab = 'home';
     UI.boot();
     IL.Sfx.play('up');
     UI.alert({ icon: '🎉', title: '계정이 만들어졌어요!', desc: '지금은 팔로워 0명의 무명 계정.\n아래 ＋ 버튼으로 첫 콘텐츠를 올려 보세요.\n게시물을 올리고, 댓글을 읽고, 선택하는 모든 것이\n당신의 인플루언서 인생을 바꿉니다.', btn: '시작하기' });
+    if (G.dailyReady && G.dailyReady()) { const d = G.claimDaily(); if (d) UI.toast('출석 보상 다이아 +' + d.gems, '', '💎'); }
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

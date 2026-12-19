@@ -29,7 +29,7 @@
     const el = g.document.createElement('div'); el.className = 'live';
     el.innerHTML = '<div class="live-top"><span class="live-badge">LIVE</span><span class="live-pill">👁 <span id="lvV">0</span></span><span class="live-pill">⏱ <span id="lvT">00:00</span></span><span class="live-pill">누적 <span id="lvA">0</span></span><span class="live-pill">💰 <span id="lvD">0원</span></span></div>' +
       '<div class="live-stage">' + UI.myAv('lg') + '<div class="bold" style="margin-top:6px">' + esc(s.profile.nick) + ' · ' + sess.type.emoji + ' ' + sess.type.name + '</div><div class="live-say" id="lvSay">방송을 시작했어요! 시청자들이 들어오고 있어요.</div></div>' +
-      '<div class="live-chat" id="lvChat"></div><div id="lvInc"></div>' +
+      '<div class="live-chat" id="lvChat"></div><div id="lvInc"></div><div class="live-in"><input id="lvIn" maxlength="60" placeholder="시청자에게 직접 말하기" autocomplete="off"><button data-a="livesay" data-quiet="1">전송</button></div>' +
       '<div class="live-acts">' + D.liveActions.map(function (a) { return '<button data-a="liveact" data-id="' + a.id + '" data-quiet="1"><span class="e">' + a.emoji + '</span>' + a.name + '</button>'; }).join('') + '<button class="end" data-a="liveend"><span class="e">⏹</span>방송 종료</button></div>';
     UI.$('#app').appendChild(el);
     const chat = UI.$('#lvChat', el);
@@ -81,6 +81,14 @@
         out.chats.forEach(function (c, i) { addChat(c, 150 + i * 180); });
         addDonation(out.donation); hud();
       },
+      say: function () {
+        const inp = UI.$('#lvIn', el), text = inp ? inp.value.trim() : ''; if (!text || sess.pending) return;
+        const out = G.liveSay(sess, text); if (!out) { UI.toast('조금만 천천히!'); return; }
+        inp.value = ''; IL.Sfx.play('pop');
+        addChat({ cls: 'me', html: '<b>' + esc(s.profile.nick) + '</b>' + esc(text) });
+        say(out.note || '"' + text + '"');
+        out.chats.forEach(function (c, i) { addChat(c, 250 + i * 200); }); hud();
+      },
       inc: function (i) {
         const out = G.liveIncident(sess, i); if (!out) return;
         UI.$('#lvInc', el).innerHTML = ''; say(out.text);
@@ -96,5 +104,6 @@
   }
   UI.on('liveact', function (d) { if (UI.live) UI.live.act(d.id); });
   UI.on('liveinc', function (d) { if (UI.live) UI.live.inc(Number(d.i)); });
+  UI.on('livesay', function () { if (UI.live) UI.live.say(); });
   UI.on('liveend', function () { if (UI.live) UI.live.end(); });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

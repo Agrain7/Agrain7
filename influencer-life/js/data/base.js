@@ -6,7 +6,7 @@
   /* ───────── platformTypes ───────── */
   D.platforms = {
     video: {
-      id: 'video', name: '비비드', en: 'VIVID', emoji: '🎬', unit: '구독자', color: '#ff6b81',
+      id: 'video', name: '비비드', en: 'VIVID', emoji: '🎬', unit: '구독자', color: '#f04452',
       tagline: '영상으로 세상을 사로잡는 곳',
       desc: '영상 하나에 공이 많이 들지만, 한번 터지면 오래오래 조회수가 쌓여요. 조회수가 곧 수익!',
       traits: ['제작 6시간', '롱런하는 조회수', '영상 광고 수익'],
@@ -25,7 +25,7 @@
       fatigueFree: 2, tailShare: 0.5, tailHours: 72, revPerView: 1.3, revMinF: 1000, offerMinF: 5000, payMult: 1.0
     },
     photo: {
-      id: 'photo', name: '모먼', en: 'MOMEN', emoji: '📸', unit: '팔로워', color: '#a78bfa',
+      id: 'photo', name: '모먼', en: 'MOMEN', emoji: '📸', unit: '팔로워', color: '#d6336c',
       tagline: '한 장의 순간, 15초의 중독',
       desc: '사진은 꾸준한 저장과 팬을, 숏폼은 한 방의 바이럴을 노려요. 협찬 제안이 가장 빨리 와요.',
       traits: ['사진·숏폼·스토리', '저장과 공유', '협찬이 주 수익'],
@@ -48,7 +48,7 @@
       fatigueFree: 3, tailShare: 0.25, tailHours: 36, revPerView: 0, revMinF: 0, offerMinF: 3000, payMult: 1.35
     },
     text: {
-      id: 'text', name: '수다', en: 'SUDA', emoji: '💬', unit: '팔로워', color: '#38bdf8',
+      id: 'text', name: '수다', en: 'SUDA', emoji: '💬', unit: '팔로워', color: '#3182f6',
       tagline: '한 줄이면 충분해',
       desc: '글 하나 쓰는 데 1시간! 재게시와 인용을 타고 순식간에 퍼지지만, 말 한마디에 불타기도 쉬워요.',
       traits: ['작성 1시간', '재게시 연쇄 확산', '말실수 주의'],
@@ -189,6 +189,7 @@
     { id: 'reach3', emoji: '👁️', name: '노출 3배', desc: '다음 게시물 1개', boost: 'reach3', n: 1 },
     { id: 'fbonus', emoji: '👥', name: '팔로워 보너스', desc: '즉시 팔로워 지급', followers: 1 },
     { id: 'craft', emoji: '⚡', name: '제작 부스트', desc: '다음 게시물 제작 시간 0', boost: 'instant', n: 1 },
+    { id: 'gem2', emoji: '💎', name: '다이아 2개', desc: '스토어에서 쓸 수 있어요', gems: 2 },
     { id: 'live2x', emoji: '📡', name: '라이브 시청자 2배', desc: '다음 라이브 1회', boost: 'live2', n: 1 }
   ];
 })(typeof globalThis !== 'undefined' ? globalThis : window);

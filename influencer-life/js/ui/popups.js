@@ -37,6 +37,7 @@
       IL.Sfx.play('up');
       return UI.alert({ icon: '🔓', title: '새 기능 해금!', html: unlockHtml(unl) });
     }
+    if (p.kind === 'fanname') return UI.askFandom(true);
     if (p.kind === 'event') return eventPopup(p);
     if (p.kind === 'crisis') { if (G.s.crisis && !G.s.crisis.responded) { IL.Sfx.play('bad'); IL.Sfx.vibe([100, 60, 100]); return UI.showCrisis(); } return; }
     if (p.kind === 'reversal') {

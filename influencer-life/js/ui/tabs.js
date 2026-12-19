@@ -8,7 +8,7 @@
     const today = s.f - s.daily.f;
     const prog = nx ? Math.min(100, (s.f - lv.min) / (nx.min - lv.min) * 100) : 100;
     const cat = D.cats[s.profile.cat];
-    let h = '<div class="topbar"><div class="brand"><i>' + P.emoji + '</i>' + P.name + '</div><div class="chips"><span class="chip">🗓 ' + G.timeLabel() + '</span><span class="chip gold">💰 ' + U.won(s.money) + '</span></div></div>';
+    let h = '<div class="topbar"><div class="brand"><i>' + P.emoji + '</i>' + P.name + '</div><div class="chips"><span class="chip">🗓 ' + G.timeLabel() + '</span><span class="chip">💎 ' + (s.gems || 0) + '</span><span class="chip gold">' + U.won(s.money) + '</span></div></div>';
 
     if (s.crisis) {
       const c = G.crisisData();
@@ -32,8 +32,8 @@
     h += '<div class="timebar"><button data-a="adv" data-h="1">⏱ 1시간 뒤</button><button data-a="adv" data-h="6">🌤 6시간 뒤</button><button data-a="adv" data-h="next">🌙 다음 날</button></div>';
 
     const q = function (page, e, name, badge, lock) { return '<button data-a="open" data-p="' + page + '" class="' + (lock ? 'locked' : '') + '"><span class="e">' + e + '</span>' + name + (badge ? '<span class="badge">' + badge + '</span>' : '') + '</button>'; };
-    h += '<div class="quick">' + q('live', '📡', '라이브', 0, !G.unlocked('live')) + q('biz', '💼', '광고·공구', s.offers.length, s.peakF < P.offerMinF) + q('rivals', '⚔️', '라이벌') + q('shop', '🛍️', '상점') +
-      q('stats', '📊', '통계') + q('ach', '🏅', '업적') + q('adreward', '🎁', '보상 광고', 0) + q('settings', '⚙️', '설정') + '</div>';
+    h += '<div class="quick">' + q('dm', '✉️', 'DM', G.dmUnread()) + q('live', '📡', '라이브', 0, !G.unlocked('live')) + q('biz', '💼', '광고·공구', s.offers.length, s.peakF < P.offerMinF) + q('rivals', '⚔️', '라이벌') +
+      q('life', '🏠', '라이프') + q('shop', '🎥', '장비') + q('store', '💎', '스토어', G.dailyReady() ? 'N' : 0) + q('ach', '🏅', '업적') + '</div>';
 
     /* 최근 게시물 */
     h += '<div class="sec-title">최근 게시물' + (s.posts.length > 3 ? '<button data-a="tab" data-t="me">전체 보기</button>' : '') + '</div>';
@@ -261,7 +261,8 @@
       '<div class="sub" style="margin-top:6px">' + esc(s.profile.bio || '자기소개가 없어요') + '</div>' +
       '<div class="chips" style="justify-content:center;margin-top:10px"><span class="chip pc">' + P.emoji + ' ' + P.name + '</span><span class="chip">' + cat[1] + ' ' + cat[0] + '</span><span class="chip">' + concept.emoji + ' ' + concept.name + '</span><span class="chip">' + lv.emoji + ' ' + lv.name + '</span></div>' +
       '<div class="hero" style="box-shadow:none;margin:14px 0 0;padding:0;background:none"><div class="stats3"><div><b>' + U.fmt(s.f) + '</b><span>' + P.unit + '</span></div><div><b>' + U.fmt(s.totalViews) + '</b><span>누적 조회수</span></div><div><b>' + U.won(s.totalMoney) + '</b><span>누적 수익</span></div></div></div></div>';
-    h += '<div class="btns" style="margin-bottom:12px"><button class="btn ghost sm" style="flex:1" data-a="open" data-p="stats">📊 성장 통계</button><button class="btn ghost sm" style="flex:1" data-a="open" data-p="ach">🏅 업적·칭호</button><button class="btn ghost sm" style="flex:1" data-a="editbio">✏️ 소개 수정</button></div>';
+    h += '<div class="btns" style="margin-bottom:12px"><button class="btn ghost sm" style="flex:1" data-a="open" data-p="stats">📊 성장 통계</button><button class="btn ghost sm" style="flex:1" data-a="open" data-p="ach">🏅 업적·칭호</button><button class="btn ghost sm" style="flex:1" data-a="editbio">프로필 편집</button></div>';
+    h += '<div class="card"><div class="kv"><span>팬 애칭</span><b>' + (s.profile.fandom ? esc(s.profile.fandom) + ' <button class="chip" data-a="fanname">변경</button>' : s.peakF >= 10000 ? '<button class="chip pc" data-a="fanname">지어 주기</button>' : '<span class="sub">1만 명부터</span>') + '</b></div><div class="kv"><span>자산 등급</span><b>' + G.wealthTier() + ' · ' + U.won(G.wealth()) + '</b></div></div>';
     h += '<div class="sec-title">게시물 ' + s.hist.posts + '</div>';
     if (!s.posts.length) h += '<div class="card empty"><span class="big">📭</span>아직 게시물이 없어요.</div>';
     else if (s.plat === 'photo') h += '<div class="grid3">' + s.posts.map(function (p) { return '<button data-a="open" data-p="post" data-id="' + p.id + '" style="background:' + UI.grad(p.id) + (p.deleted ? ';opacity:.4' : '') + '">' + p.emoji + '<small>' + (p.viral ? '🔥 ' : '') + '♥ ' + U.fmt(p.likes) + '</small></button>'; }).join('') + '</div>';
@@ -269,7 +270,7 @@
     return h;
   };
   UI.on('editbio', function () {
-    UI.modal('<h3>자기소개 수정</h3><div class="field"><input id="bioEdit" maxlength="40" value="' + esc(G.s.profile.bio) + '" placeholder="나를 한 줄로 소개해 보세요"></div><div class="btns"><button class="btn ghost" data-a="m" data-v="no">취소</button><button class="btn" data-a="savebio">저장</button></div>', { center: true });
+    UI.modal('<h3>프로필 편집</h3><div class="center" style="margin-bottom:12px">' + UI.myAv('lg') + '<div style="margin-top:8px"><label class="btn line sm">갤러리에서 사진 선택<input type="file" accept="image/*" data-file="profileav" hidden></label>' + (G.s.profile.avatar.img ? ' <button class="btn ghost sm" data-a="clearmyav">기본 이미지로</button>' : '') + '</div></div><div class="field"><label>자기소개</label><input id="bioEdit" maxlength="40" value="' + esc(G.s.profile.bio) + '" placeholder="나를 한 줄로 소개해 보세요"></div><div class="btns"><button class="btn ghost" data-a="m" data-v="no">취소</button><button class="btn" data-a="savebio">저장</button></div>', { center: true });
   });
   UI.on('savebio', function () { const v = UI.$('#bioEdit'); if (v) { G.s.profile.bio = v.value.trim(); G.save(); } UI.closeModal(); UI.refresh(); });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

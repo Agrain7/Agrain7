@@ -19,9 +19,9 @@
   /* ───── 테마 ───── */
   UI.theme = function () {
     const s = G.s, root = doc.documentElement;
-    const c = s ? D.platforms[s.plat].color : '#a78bfa';
+    const c = s ? D.platforms[s.plat].color : '#191f28';
     root.style.setProperty('--pc', c);
-    root.style.setProperty('--pc-soft', 'color-mix(in srgb, ' + c + ' 14%, #fff)');
+    root.style.setProperty('--pc-soft', 'color-mix(in srgb, ' + c + ' 10%, #fff)');
   };
 
   /* ───── 렌더링 ───── */
@@ -40,9 +40,17 @@
   UI.renderTabbar = function () {
     const n = G.unread(), c = G.commUnread();
     const b = function (id, ic, name, badge) { return '<button data-a="tab" data-t="' + id + '" class="' + (UI.tab === id ? 'on' : '') + '"><span class="ic">' + ic + '</span>' + name + (badge ? '<span class="badge">' + (badge > 99 ? '99+' : badge) + '</span>' : '') + '</button>'; };
-    $('#tabbar').innerHTML = b('home', '🏠', '홈') + b('comm', '📢', '커뮤니티', c) +
-      '<button class="fab" data-a="tab" data-t="create" aria-label="콘텐츠 만들기"><span class="plus">＋</span></button>' +
-      b('notif', '🔔', '알림', n) + b('me', '👤', '프로필');
+    const svg = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
+    const IC = {
+      home: svg('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+      comm: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+      notif: svg('<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9z"/><path d="M10 19.5a2 2 0 0 0 4 0"/>'),
+      me: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>'),
+      plus: svg('<path d="M12 5v14M5 12h14"/>')
+    };
+    $('#tabbar').innerHTML = b('home', IC.home, '홈') + b('comm', IC.comm, '커뮤니티', c) +
+      '<button class="fab" data-a="tab" data-t="create" aria-label="콘텐츠 만들기"><span class="plus">' + IC.plus + '</span></button>' +
+      b('notif', IC.notif, '알림', n) + b('me', IC.me, '프로필');
   };
   /* 알림 탭을 떠날 때 읽음 처리 */
   function leaveTab() { if (UI.tab === 'notif' && G.s) { G.s.notifs.forEach(function (n) { n.read = true; }); G.save(); } }
@@ -151,11 +159,12 @@
   UI.wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   /* ───── 공용 컴포넌트 ───── */
-  UI.av = function (a, cls, frame) { return '<span class="av ' + (cls || '') + (frame ? ' f-' + frame : '') + '" style="background:' + a.bg + '">' + a.emoji + '</span>'; };
+  UI.av = function (a, cls, frame) { return '<span class="av ' + (cls || '') + (frame ? ' f-' + frame : '') + '" style="background:' + a.bg + '">' + (a.img ? '<img src="' + a.img + '" alt="">' : a.emoji) + '</span>'; };
   UI.myAv = function (cls) { const p = G.s.profile; return UI.av(p.avatar, cls, p.frame); };
   UI.myName = function () { const p = G.s.profile; return esc(p.nick) + (p.badge ? '<span class="verified">✓</span>' : ''); };
+  const FLAT = ['#ffe3e6', '#e8e3ff', '#dcebff', '#dcf5e7', '#fff3cc', '#ffe6d5', '#f3e0f7', '#dff1f0'];
   const GRADS = [['#ffd6e0', '#ffb3c7'], ['#e0d4ff', '#b9a4ff'], ['#cfe9ff', '#9fd0ff'], ['#d3f5e4', '#9de5c4'], ['#fff1c1', '#ffd98a'], ['#ffdcc7', '#ffb38f'], ['#f8d0f0', '#e7a4dc'], ['#d9f0ee', '#a5dcd7']];
-  UI.grad = function (seed) { let h = 0; seed = String(seed); for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; const c = GRADS[h % GRADS.length]; return 'linear-gradient(135deg,' + c[0] + ',' + c[1] + ')'; };
+  UI.grad = function (seed) { let h = 0; seed = String(seed); for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return FLAT[h % FLAT.length]; };
   UI.vnAv = function (nick, cls) { const e = ['🙂', '😺', '🐻', '🌼', '🍙', '🐤', '🫧', '🍀', '🦊', '🐰', '👻', '🌙']; let h = 0; for (let i = 0; i < nick.length; i++) h = (h * 17 + nick.charCodeAt(i)) >>> 0; return '<span class="av ' + (cls || 'sm') + '" style="background:' + GRADS[h % GRADS.length][0] + '">' + e[h % e.length] + '</span>'; };
   UI.dots = function (n, warn) { let s = '<span class="dots' + (warn ? ' warn' : '') + '">'; for (let i = 1; i <= 5; i++) s += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; return s + '</span>'; };
 

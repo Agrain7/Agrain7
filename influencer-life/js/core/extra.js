@@ -1,0 +1,234 @@
+/* 엔진 확장: 말투 판별, 박제, DM, 팬 애칭, 라이프(지출), 다이아·스토어 */
+(function (g) {
+  const IL = g.IL, D = IL.D, U = IL.U, G = IL.G;
+  const S = function () { return G.s; };
+
+  /* ───── 직접 입력한 문장의 톤 판별(규칙 기반) ───── */
+  G.readTone = function (text) {
+    const t = String(text || '').toLowerCase();
+    if (t.replace(/\s/g, '').length < 2) return 'plain';
+    const sc = {}; let best = 'plain', bs = 0;
+    ['rude', 'sorry', 'firm', 'kind', 'wit'].forEach(function (k) {
+      sc[k] = D.toneWords[k].reduce(function (n, w) { return n + (t.indexOf(w) >= 0 ? 1 : 0); }, 0);
+      if (sc[k] > bs) { bs = sc[k]; best = k; }
+    });
+    if (sc.rude > 0 && sc.rude >= sc.kind) return 'rude';
+    return best;
+  };
+  G.toneLabel = function (k) { return { rude: '거친 말', sorry: '사과', firm: '단호함', kind: '다정함', wit: '재치', plain: '담백함' }[k]; };
+
+  /* ───── 박제: 내 말이 캡처되어 커뮤니티에 올라간다 ───── */
+  G.expose = function (tone, quote) {
+    const s = S(), tp = D.exposeTpl[tone];
+    const pool = D.commCmts, mix = tone === 'p' ? ['p', 'p', 'p', 'x', 'p', 'n'] : ['n', 'n', 'x', 'n', 'p', 'n'];
+    const post = {
+      id: U.id('m'), board: tp.board, trig: 'expose', tone: tone, title: G.fill(U.pick(tp.t)), body: '"' + quote + '"\n\n' + U.pick(tp.b), author: U.pick(D.commAuthors),
+      views: Math.round(Math.max(300, s.f * U.rr(0.1, 0.5))), up: Math.round(Math.max(10, s.f * U.rr(0.004, 0.02))),
+      cmts: mix.map(function (k) { return { nick: U.pick(D.commAuthors), text: U.pick(pool[k]), up: U.ri(1, 60) }; }), t: s.t, read: false, about: true, postId: null
+    };
+    s.comm.unshift(post); if (s.comm.length > 50) s.comm.length = 50;
+    s.hist.exposed++;
+    const scale = Math.min(1, 0.3 + s.f / 50000);
+    if (tone === 'n') { G.addF(-s.f * U.rr(0.005, 0.02) * scale); G.fx({ contro: 3, like: -1.5 }); }
+    else { G.addF(s.f * U.rr(0.005, 0.015) * scale + 3); G.fx({ like: 2, trust: 1 }); }
+    G.notify('comm', tone === 'n' ? '📸' : '💗', (tone === 'n' ? '내 답장이 박제됐어요: "' : '내 답장이 미담으로 퍼지고 있어요: "') + post.title + '"', { s: 'comm', id: post.id }, true);
+    return post;
+  };
+
+  /* ───── DM ───── */
+  function dmNick(type) {
+    if (type === 'press') return U.pick(['이슈체크 김기자', '데일리픽 편집부', '캠퍼스타임즈', '커뮤니티 운영진']);
+    if (type === 'biz') return U.pick(['글로벌마케팅 팀장', 'VIP 제휴 담당', '성공멘토 J', 'brand_official_kr']);
+    return U.pick(D.nickA) + U.pick(D.nickB) + (U.rnd() < 0.3 ? U.ri(1, 99) : '');
+  }
+  G.spawnDM = function () {
+    const s = S();
+    const cand = D.dms.filter(function (d) { return s.f >= D.dmTypes[d[0]].minF && !s.dms.some(function (x) { return x.text === G.fill(d[1]); }); });
+    const d = U.wpick(cand, function (x) { const T = D.dmTypes[x[0]]; let w = T.w; if (x[0] === 'hater' || x[0] === 'creep') w *= 0.5 + s.stats.contro / 40 + (s.f > 50000 ? 0.6 : 0); if (x[0] === 'fan') w *= 0.5 + s.stats.loyal / 50; return w; });
+    if (!d) return null;
+    const dm = { id: U.id('d'), type: d[0], nick: dmNick(d[0]), text: G.fill(d[1]), t: s.t, read: false, reply: null };
+    s.dms.unshift(dm); if (s.dms.length > 30) s.dms.length = 30;
+    G.notify('dm', '✉️', dm.nick + '님이 DM을 보냈어요: "' + (dm.text.length > 26 ? dm.text.slice(0, 26) + '…' : dm.text) + '"', { s: 'dm' });
+    return dm;
+  };
+  G.dmUnread = function () { return S().dms.filter(function (d) { return !d.reply && !d.ignored; }).length; };
+  /* tone: K/W/F/R/I, text가 있으면 직접 입력 */
+  G.replyDM = function (id, tone, text) {
+    const s = S(), dm = s.dms.find(function (x) { return x.id === id; });
+    if (!dm || dm.reply || dm.ignored) return null;
+    const T = D.dmTypes[dm.type];
+    let read = null;
+    if (text) { read = G.readTone(text); tone = read === 'rude' ? 'R' : read === 'wit' ? 'W' : read === 'firm' ? 'F' : 'K'; }
+    if (tone === 'I') { dm.ignored = true; G.fx(T.I.e); G.save(); return { ignored: true }; }
+    const R = T[tone], mine = text || U.pick(D.dmCanned[tone]);
+    const e = Object.assign({}, R.e), out = [];
+    /* 사과로 읽힌 직접 입력은 악플러·기자에게 더 잘 통한다 */
+    if (read === 'sorry' && (dm.type === 'hater' || dm.type === 'press')) e.trust = (e.trust || 0) + 1.5;
+    if (e.moneyPct) { const loss = Math.round(Math.min(s.money, Math.max(50000, s.money * -e.moneyPct))); s.money -= loss; if (loss) out.push({ label: '사기 피해', v: -loss, won: 1, bad: true }); delete e.moneyPct; }
+    if (e.money) { const pay = Math.min(s.money, -e.money); s.money -= pay; if (pay) out.push({ label: '지출', v: -pay, won: 1, bad: true }); delete e.money; }
+    Object.keys(e).forEach(function (k) { out.push({ label: G.STAT_NAMES[k], v: e[k], bad: k === 'contro' ? e[k] > 0 : e[k] < 0 }); });
+    G.fx(e);
+    let exposed = null;
+    if (R.ex && s.f >= 300 && U.rnd() < R.ex[0]) exposed = G.expose(R.ex[1], mine);
+    dm.reply = { text: mine, tone: tone, read: read, back: U.pick(R.back), exposed: exposed ? { id: exposed.id, tone: exposed.tone, title: exposed.title } : null, fx: out };
+    s.hist.dms++;
+    if (tone === 'K' && dm.type === 'fan') G.addF(U.ri(0, 3));
+    G.checkAch(); G.save();
+    return dm.reply;
+  };
+
+  /* ───── 팬 애칭 ───── */
+  G.setFandom = function (name) {
+    const s = S(); name = String(name || '').trim().slice(0, 8); if (!name) return false;
+    const first = !s.profile.fandom; s.profile.fandom = name;
+    if (first) { G.fx({ loyal: 6, friend: 3 }); G.notify('fan', '💞', '팬 애칭이 "' + name + '"(으)로 정해졌어요. 팬들이 벌써 닉네임에 달고 다녀요!', { s: 'comm' }, true); G.commPost('fan'); }
+    G.save(); return true;
+  };
+
+  /* ───── 라이프: 집·차·직원·사업·기부 ───── */
+  G.lifeBonus = function (key) {
+    const s = S(); if (!s || !s.life) return 0; const L = s.life; let v = 0;
+    const add = function (it) { if (it && it.fx && it.fx[key]) v += it.fx[key]; };
+    add(D.life.house[L.house]); add(D.life.car[L.car]);
+    D.life.staff.forEach(function (st) { if (L.staff[st.id]) add(st); });
+    return v;
+  };
+  G.wealth = function () {
+    const s = S(), L = s.life; let v = s.money;
+    for (let i = 1; i <= L.house; i++) v += D.life.house[i].price;
+    for (let i = 1; i <= L.car; i++) v += D.life.car[i].price * 0.6;
+    D.life.biz.forEach(function (b) { if (L.biz[b.id]) v += b.price; });
+    return Math.round(v);
+  };
+  G.wealthTier = function () { const w = G.wealth(); let t = D.wealthTiers[0][1]; D.wealthTiers.forEach(function (x) { if (w >= x[0]) t = x[1]; }); return t; };
+  G.dailyWage = function () { const L = S().life; return D.life.staff.reduce(function (n, st) { return n + (L.staff[st.id] ? st.wage : 0); }, 0); };
+  G.lifeBuy = function (kind, id) {
+    const s = S(), L = s.life;
+    if (kind === 'house' || kind === 'car') {
+      const next = D.life[kind][L[kind] + 1]; if (!next) return { error: '더 올라갈 곳이 없어요' };
+      if (s.money < next.price) return { error: '돈이 부족해요' };
+      s.money -= next.price; L[kind]++;
+      if (next.buzz) G.fx({ buzz: next.buzz, contro: next.buzz / 4 });
+      if (L[kind] >= 2) G.commPost('famous');
+      G.notify('sys', next.emoji, next.name + (kind === 'house' ? '(으)로 이사했어요!' : '을(를) 뽑았어요!'), { s: 'life' });
+      G.save(); return { ok: true, item: next };
+    }
+    if (kind === 'staff') {
+      const st = D.life.staff.find(function (x) { return x.id === id; });
+      if (L.staff[id]) { delete L.staff[id]; G.save(); return { ok: true, fired: true, item: st }; }
+      if (st.minF && s.peakF < st.minF) return { error: U.fmt(st.minF) + '명부터 고용할 수 있어요' };
+      if (s.money < st.wage) return { error: '첫날 급여도 없어요' };
+      s.money -= st.wage; L.staff[id] = 1; G.save(); return { ok: true, item: st };
+    }
+    if (kind === 'biz') {
+      const b = D.life.biz.find(function (x) { return x.id === id; });
+      if (L.biz[id]) return { error: '이미 운영 중이에요' };
+      if (b.minF && s.peakF < b.minF) return { error: U.fmt(b.minF) + '명부터 시작할 수 있어요' };
+      if (s.money < b.price) return { error: '돈이 부족해요' };
+      s.money -= b.price; L.biz[id] = 1; G.notify('sys', b.emoji, b.name + ' 오픈! 매일 수익이 정산돼요.', { s: 'life' }); G.save(); return { ok: true, item: b };
+    }
+    if (kind === 'donate') {
+      const amt = Number(id); if (s.money < amt) return { error: '돈이 부족해요' };
+      s.money -= amt; L.donated += amt;
+      const k = Math.min(6, Math.log10(amt) - 4);
+      G.fx({ like: k, trust: k * 0.8 });
+      if (amt >= 1000000 && U.rnd() < 0.5) G.commPost('famous');
+      G.save(); return { ok: true, donated: amt };
+    }
+    return { error: '알 수 없는 항목' };
+  };
+
+  /* 하루가 지날 때: DM 도착, 급여, 사업 수익, 패스 보상 */
+  G.onNewDay = function () {
+    const s = S(), L = s.life;
+    const n = s.f < 100 ? 0 : s.f < 1000 ? U.ri(0, 1) : s.f < 10000 ? U.ri(1, 2) : s.f < 100000 ? U.ri(1, 3) : U.ri(2, 4);
+    const open = s.dms.filter(function (d) { return !d.reply && !d.ignored; });
+    open.forEach(function (d) { if (s.t - d.t > 72) { d.ignored = true; G.fx(D.dmTypes[d.type].I.e); } });
+    for (let i = 0; i < n && G.dmUnread() < 8; i++) G.spawnDM();
+    /* 급여 */
+    D.life.staff.forEach(function (st) {
+      if (!L.staff[st.id]) return;
+      if (s.money >= st.wage) s.money -= st.wage;
+      else { delete L.staff[st.id]; G.notify('sys', '😢', '급여를 못 줘서 ' + st.name + '이(가) 그만뒀어요.', { s: 'life' }, true); }
+    });
+    /* 사업 수익 */
+    let inc = 0;
+    D.life.biz.forEach(function (b) {
+      if (!L.biz[b.id]) return;
+      let v = U.rr(b.income[0], b.income[1]);
+      if (b.id === 'goods') v *= 0.4 + s.stats.loyal / 60; if (b.id === 'brand') v *= 0.3 + s.stats.trust / 70;
+      if (s.crisis) v *= 0.5;
+      inc += v;
+    });
+    inc = Math.round(inc);
+    if (inc > 0) G.earn(inc); else if (inc < 0) s.money = Math.max(0, s.money + inc);
+    if (inc) G.notify('sys', inc > 0 ? '🏪' : '📉', '사업 정산: ' + (inc > 0 ? '+' : '') + U.won(inc), { s: 'life' });
+  };
+
+  /* ───── 다이아 · 스토어 ───── */
+  G.spendGems = function (id) {
+    const s = S(), it = D.gemShop.find(function (x) { return x.id === id; }); if (!it) return { error: '없는 상품' };
+    if ((s.gems || 0) < it.cost) return { error: '다이아가 부족해요' };
+    if (it.calm && !s.crisis) return { error: '진행 중인 논란이 없어요' };
+    if (it.frame && s.profile.frame === it.frame) return { error: '이미 착용 중이에요' };
+    s.gems -= it.cost; let text = it.name;
+    if (it.boost) Object.keys(it.boost).forEach(function (k) { s.boosts[k] = (s.boosts[k] || 0) + it.boost[k]; });
+    if (it.cash) { const v = Math.round((s.f * 14 + 30000) * it.cash); G.earn(v); text = '게임머니 +' + U.won(v); }
+    if (it.calm) { s.crisis.heat = Math.max(1, s.crisis.heat - it.calm); text = '논란 열기 -' + it.calm; }
+    if (it.flag) s.flags[it.flag] = 1;
+    if (it.frame) s.profile.frame = it.frame;
+    G.save(); return { ok: true, text: text, item: it };
+  };
+  /* 결제 완료 후 지급(실결제 검증은 Pay.provider 쪽 책임) */
+  G.grantIAP = function (id) {
+    const s = S(), p = D.iap.find(function (x) { return x.id === id; }); if (!p) return null;
+    const meta = IL.Store.meta(), owned = meta.iap || {};
+    if (p.gems) s.gems = (s.gems || 0) + p.gems;
+    if (p.money) G.earn(p.money);
+    if (p.id === 'noads') owned.noads = 1;
+    if (p.once) owned[p.id] = 1;
+    if (p.days) owned.passUntil = Math.max(Date.now(), owned.passUntil || 0) + p.days * 864e5;
+    IL.Store.setMeta({ iap: owned }); G.save();
+    return p;
+  };
+  G.hasPass = function () { return ((IL.Store.meta().iap || {}).passUntil || 0) > Date.now(); };
+  G.noAds = function () { return !!(IL.Store.meta().iap || {}).noads; };
+  /* 실제 날짜 기준 출석 보상 */
+  G.dailyReady = function () { return IL.Store.meta().lastDaily !== new Date().toDateString(); };
+  G.claimDaily = function () {
+    if (!G.dailyReady()) return null;
+    const meta = IL.Store.meta(), y = new Date(Date.now() - 864e5).toDateString();
+    const streak = meta.lastDaily === y ? (meta.streak || 0) + 1 : 1;
+    const gems = Math.min(10, 2 + streak) + (G.hasPass() ? 15 : 0);
+    IL.Store.setMeta({ lastDaily: new Date().toDateString(), streak: streak });
+    S().gems = (S().gems || 0) + gems; G.save();
+    return { gems: gems, streak: streak };
+  };
+  const baseLimit = G.AD_LIMIT;
+  G.adLimit = function () { return baseLimit * (G.hasPass() ? 2 : 1); };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* 라이브에서 직접 말하기 */
+(function (g) {
+  const IL = g.IL, D = IL.D, U = IL.U, G = IL.G;
+  G.liveSay = function (sess, text) {
+    if (sess.ended || (sess.cd.say || 0) > sess.tick) return null;
+    sess.cd.say = sess.tick + 2;
+    const tone = G.readTone(text), s = G.s, out = { chats: [], tone: tone };
+    const add = function (k, v) { sess.fx[k] = (sess.fx[k] || 0) + v; };
+    let key = 'answer', n = Math.min(4, 2 + Math.floor(Math.log10(sess.viewers + 1))), hate = 0;
+    if (tone === 'kind') { key = 'thanks'; sess.mood += 0.04; add('loyal', 0.4); }
+    else if (tone === 'wit') { key = 'joke'; sess.mood += 0.06; add('buzz', 0.5); }
+    else if (tone === 'rude') { key = 'jokeBad'; hate = 2; sess.mood -= 0.15; sess.bad++; add('like', -1); add('contro', 1); }
+    else if (tone === 'sorry' || tone === 'firm') {
+      key = 'address';
+      if (s.crisis && !sess.addressed) { sess.addressed = true; sess.mood += 0.3; out.note = '논란에 대해 직접 말했어요. 시청자가 몰려듭니다.'; }
+      else if (tone === 'firm') add('trust', 0.3);
+    } else sess.mood += 0.02;
+    if (s.profile.fandom && text.indexOf(s.profile.fandom) >= 0) { key = 'fandom'; sess.mood += 0.05; add('loyal', 0.6); }
+    const pool = D.liveChat[key];
+    for (let i = 0; i < n; i++) out.chats.push({ nick: U.pick(D.nickA) + U.pick(D.nickB), text: G.fill(U.pick(pool)), cls: '' });
+    for (let i = 0; i < hate; i++) out.chats.push({ nick: U.pick(D.nickAnon) + U.ri(1, 99), text: U.pick(D.liveChat.hater), cls: 'hate' });
+    return out;
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);

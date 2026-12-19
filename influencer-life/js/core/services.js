@@ -7,6 +7,7 @@
   const Ads = (IL.Ads = {
     provider: null,
     showRewarded: function () {
+      if (IL.G.noAds && IL.G.noAds()) return Promise.resolve(true); /* 광고 제거 구매자 */
       if (Ads.provider && !IL.CONFIG.simulatedAds) return Ads.provider.showRewarded();
       return IL.UI.simulateAd(IL.CONFIG.adSeconds);
     }
@@ -21,6 +22,12 @@
       const done = function (ok) { if (ok) IL.Store.setMeta({ license: { at: Date.now(), product: Pay.PRODUCT } }); return ok; };
       if (Pay.provider && !IL.CONFIG.simulatedPayment) return Pay.provider.purchase(Pay.PRODUCT).then(done);
       return new Promise(function (res) { setTimeout(function () { res(done(true)); }, 900); });
+    },
+    /* 인앱 상품 구매: 성공하면 G.grantIAP으로 지급 */
+    buy: function (productId) {
+      const done = function (ok) { return ok ? IL.G.grantIAP(productId) : null; };
+      if (Pay.provider && !IL.CONFIG.simulatedPayment) return Pay.provider.purchase(productId).then(done);
+      return new Promise(function (res) { setTimeout(function () { res(done(true)); }, 700); });
     },
     restore: function () {
       if (Pay.provider && Pay.provider.restore) return Pay.provider.restore().then(function (ok) { if (ok) IL.Store.setMeta({ license: { at: Date.now(), restored: true } }); return ok; });
