@@ -94,7 +94,7 @@
   /* ───────── rivalCreators (16명) ─────────
      f 시작 팔로워, growth 일일 성장률, style 성향, like 호감, buzz 화제성 */
   D.rivals = [
-    { id: 'rv01', nick: 'daily_haru', name: '하루', emoji: '🌼', bg: '#fff1c1', cats: ['daily', 'vlog', 'empathy'], f: 800, growth: 0.11, style: '잔잔한 일상파', like: 75, buzz: 35, tier: 1 },
+    { id: 'rv01', nick: 'daily_haru', name: '하루', emoji: '🌼', bg: '#fff1c1', cats: ['daily', 'vlog', 'empathy', 'pet'], f: 800, growth: 0.11, style: '잔잔한 일상파', like: 75, buzz: 35, tier: 1 },
     { id: 'rv02', nick: 'mukbang_dodo', name: '도도', emoji: '🍗', bg: '#ffdcc7', cats: ['food'], f: 1500, growth: 0.1, style: '대식가 먹방러', like: 65, buzz: 55, tier: 1 },
     { id: 'rv03', nick: 'glow_jenny', name: '제니글로우', emoji: '💋', bg: '#ffd6e0', cats: ['beauty', 'fashion', 'celeb'], f: 3000, growth: 0.09, style: '완벽주의 뷰티 여신', like: 60, buzz: 60, tier: 1 },
     { id: 'rv04', nick: 'gamer_kong', name: '콩', emoji: '🕹️', bg: '#cfe9ff', cats: ['game', 'humor'], f: 2000, growth: 0.1, style: '샤우팅 게임 방송인', like: 62, buzz: 65, tier: 1 },
@@ -132,7 +132,7 @@
     { id: 'b10', brand: '카페모아', item: '신메뉴 시즌 음료', emoji: '🧋', pay: 0.7, fit: ['food', 'daily', 'empathy', 'meme'], q: 0.8 },
     { id: 'b11', brand: '다이어트핏', item: '체지방 컷 보조제', emoji: '💊', pay: 1.8, fit: ['fitness', 'beauty'], q: 0.25, risky: 1 },
     { id: 'b12', brand: '머니플러스', item: '재테크 앱', emoji: '📈', pay: 1.6, fit: ['info', 'debate', 'issue'], q: 0.45, risky: 1 },
-    { id: 'b13', brand: '펫프렌즈', item: '반려동물 간식', emoji: '🦴', pay: 0.8, fit: ['daily', 'empathy', 'zzal', 'meme'], q: 0.85 },
+    { id: 'b13', brand: '펫프렌즈', item: '반려동물 간식', emoji: '🦴', pay: 0.8, fit: ['pet', 'daily', 'empathy', 'zzal', 'meme'], q: 0.85 },
     { id: 'b14', brand: '사운드핏', item: '무선 이어폰', emoji: '🎧', pay: 1.2, fit: ['review', 'game', 'info', 'daily'], q: 0.7 },
     { id: 'b15', brand: '홈스윗', item: '무드등 & 디퓨저', emoji: '🕯️', pay: 0.8, fit: ['daily', 'empathy', 'celeb', 'love'], q: 0.75 },
     { id: 'b16', brand: '데이트픽', item: '소개팅 앱', emoji: '💞', pay: 1.5, fit: ['love', 'psych', 'story', 'talk'], q: 0.4, risky: 1 },
@@ -158,6 +158,7 @@
     { id: 'g10', item: '여행용 파우치 세트', emoji: '🧳', price: 22000, margin: 0.22, fit: ['travel', 'daily', 'vlog'], q: 0.8 },
     { id: 'g11', item: '캐릭터 다이어리 세트', emoji: '📔', price: 16000, margin: 0.28, fit: ['daily', 'empathy', 'meme', 'zzal', 'humor', 'psych'], q: 0.8 },
     { id: 'g12', item: '프리미엄 원두 정기구독', emoji: '☕', price: 32000, margin: 0.2, fit: ['daily', 'info', 'talk', 'empathy'], q: 0.85 },
+    { id: 'g14', item: '반려동물 수제 간식 세트', emoji: '🦴', price: 23000, margin: 0.22, fit: ['pet', 'daily'], q: 0.85 },
     { id: 'g13', item: '다이어트 곤약 젤리', emoji: '🍇', price: 21000, margin: 0.32, fit: ['fitness', 'food', 'beauty'], q: 0.4 }
   ];
 

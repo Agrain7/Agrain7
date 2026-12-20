@@ -312,6 +312,8 @@
     const sc = { question: hit('question') + (/\?\s*$/.test(t.trim()) ? 2 : 0), sad: hit('sad'), brag: hit('brag'), rant: hit('rant') };
     let intent = 'plain', bs = 0;
     Object.keys(sc).forEach(function (k) { if (sc[k] > bs) { bs = sc[k]; intent = k; } });
+    /* 웃으며 한 말(ㅋㅋ)은 약한 불평·하소연 신호보다 우선한다 */
+    if (tone === 'wit' && bs < 2 && (intent === 'rant' || intent === 'sad')) { intent = 'joke'; bs = 1; }
     if (tone === 'rude') intent = 'rude';
     else if (bs === 0 && tone === 'wit') intent = 'joke';
     /* 핵심 단어: 조사만 떼고, 동사·부사처럼 보이는 건 버린다 */
@@ -330,19 +332,19 @@
   function fresh(pool) {
     const s = G.s, cand = pool.filter(function (x) { return s.usedCmt.indexOf(x) < 0; });
     const line = U.pick(cand.length ? cand : pool);
-    s.usedCmt.push(line); if (s.usedCmt.length > 140) s.usedCmt.splice(0, s.usedCmt.length - 140);
+    s.usedCmt.push(line); if (s.usedCmt.length > 320) s.usedCmt.splice(0, s.usedCmt.length - 320);
     return line;
   }
   G.customComment = function (p, ctx) {
     const ci = ctx.ci, C = D.cmtCustom, safe = D.safePersonas.indexOf(p.id) >= 0, r = U.rnd();
-    const s = G.s, kw = ci.kw.length ? U.pick(ci.kw) : null;
+    const s = G.s, kw = ci.kw.length ? (U.rnd() < 0.65 ? ci.kw[0] : U.pick(ci.kw)) : null;
     const done = function (line) { return G.fill(line, { kw: kw || '', cap: ctx.cap ? (ctx.cap.length > 16 ? ctx.cap.slice(0, 16) + '…' : ctx.cap) : '', rival: '' }); };
     if (ci.mis && U.rnd() < (p.tone === 'p' ? 0.3 : 0.55)) return G.fill(fresh(D.cmtMismatch), { topic: ci.label || '' });
     /* 바이럴·논란 같은 상황 댓글은 기존 로직에 가끔 맡긴다 */
     if ((ctx.viral || (s.crisis && s.crisis.heat > 20)) && U.rnd() < 0.22) return null;
     if (p.tone === 'n') {
       if (ci.intent === 'rude' && r < 0.55) return done(fresh(C.rudeNeg));
-      if (kw && r < 0.3) return done(fresh(C.kw.n));
+      if (kw && !ctx.echo && r < 0.12) { ctx.echo = 1; return done(fresh(C.kw.n)); }
       if (safe && r < 0.65 && p.id !== 'grammar') return done(fresh(D.cmtPersona[p.id]));
       return done(fresh(C.neutral.n));
     }
@@ -352,11 +354,14 @@
       if (ci.intent === 'question' && ci.topic === 'food' && U.rnd() < 0.7) return done(fresh(C.questionFood));
       return done(fresh(C[ci.intent]));
     }
-    if (kw && r < 0.68) return done(fresh(soft ? C.kw.soft : C.kw.p));
-    if (ctx.cap && ctx.cap.length >= 4 && r < 0.77) return done(fresh(soft ? D.cmtQuote.filter(function (x) { return x.indexOf('ㅋ') < 0 && x.indexOf('명언') < 0; }) : D.cmtQuote));
-    if (ctx.img && r < 0.84) return done(fresh(D.cmtPhoto));
-    /* 템플릿을 고르고 문구만 바꾼 경우엔 템플릿 소재 댓글도 조금 섞는다 */
-    if (!ctx.free && ctx.tags.length && r < 0.92 && D.cmtTag[ctx.tags[0]]) return done(fresh(D.cmtTag[ctx.tags[0]]));
+    /* 고른 소재가 글과 맞으면 그 소재다운 댓글을 가장 많이 단다 */
+    const tp = ctx.tags[0];
+    if (!ci.mis && !soft && D.cmtTag[tp] && U.rnd() < 0.42) return done(fresh(D.cmtTag[tp]));
+    /* 내 말을 되받는 댓글은 게시물당 많아야 하나 */
+    const canEcho = !ctx.echo && ctx.texts.length >= 2;
+    if (canEcho && kw && U.rnd() < 0.1) { ctx.echo = 1; return done(fresh(soft ? C.kw.soft : C.kw.p)); }
+    if (canEcho && ctx.cap && ctx.cap.length >= 4 && U.rnd() < 0.06) { ctx.echo = 1; return done(fresh(soft ? D.cmtQuote.filter(function (x) { return x.indexOf('ㅋ') < 0 && x.indexOf('명언') < 0; }) : D.cmtQuote)); }
+    if (ctx.img && U.rnd() < 0.2) return done(fresh(D.cmtPhoto));
     if (safe && p.tone === 'p' && ci.intent !== 'sad' && U.rnd() < 0.5) return done(fresh(D.cmtPersona[p.id]));
     if (soft) return done(fresh(C.sad));
     return done(fresh(C.neutral[p.tone === 'x' ? 'x' : 'p']));

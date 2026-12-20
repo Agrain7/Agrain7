@@ -78,12 +78,12 @@
     challenge: ['챌린지', '🔥'], review: ['리뷰', '🔍'], variety: ['관찰 예능', '👀'], prank: ['몰래카메라', '🙈'],
     travel: ['여행', '✈️'], fitness: ['운동·다이어트', '💪'], meme: ['웃긴 짤·밈', '🤣'], empathy: ['공감 콘텐츠', '🫶'],
     celeb: ['셀럽·라이프스타일', '✨'], dance: ['댄스·챌린지', '💃'], humor: ['유머 계정', '😆'], psych: ['심리·인간관계', '🧠'],
-    debate: ['논쟁·토론', '⚔️'], issue: ['커뮤니티 이슈', '📢'], zzal: ['짤 계정', '🖼️']
+    debate: ['논쟁·토론', '⚔️'], issue: ['커뮤니티 이슈', '📢'], zzal: ['짤 계정', '🖼️'], pet: ['반려동물', '🐾']
   };
   D.platCats = {
-    video: ['vlog', 'food', 'beauty', 'fashion', 'game', 'daily', 'talk', 'story', 'info', 'love', 'challenge', 'review', 'variety', 'prank'],
-    photo: ['beauty', 'fashion', 'daily', 'travel', 'food', 'fitness', 'meme', 'empathy', 'love', 'info', 'celeb', 'dance'],
-    text: ['humor', 'daily', 'meme', 'psych', 'love', 'info', 'empathy', 'debate', 'issue', 'zzal']
+    video: ['vlog', 'food', 'beauty', 'fashion', 'game', 'daily', 'talk', 'story', 'info', 'love', 'challenge', 'review', 'variety', 'prank', 'pet'],
+    photo: ['beauty', 'fashion', 'daily', 'travel', 'food', 'fitness', 'meme', 'empathy', 'love', 'info', 'celeb', 'dance', 'pet'],
+    text: ['humor', 'daily', 'meme', 'psych', 'love', 'info', 'empathy', 'debate', 'issue', 'zzal', 'pet']
   };
 
   /* 계정 콘셉트: 초기 성향 보정 */

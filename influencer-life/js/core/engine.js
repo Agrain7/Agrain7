@@ -140,7 +140,7 @@
     if (!pool || !pool.length) return null;
     const cand = pool.filter(function (x) { return S.usedCmt.indexOf(x) < 0; });
     const line = U.pick(cand.length ? cand : pool);
-    S.usedCmt.push(line); if (S.usedCmt.length > 140) S.usedCmt.splice(0, S.usedCmt.length - 140);
+    S.usedCmt.push(line); if (S.usedCmt.length > 320) S.usedCmt.splice(0, S.usedCmt.length - 320);
     return line;
   }
   function personaWeight(p, ctx) {
@@ -193,20 +193,27 @@
     const line = freshLine(pool) || freshLine(D.cmtPersona[p.id]);
     return G.fill(line, { rival: rival, cap: ctx.cap ? (ctx.cap.length > 16 ? ctx.cap.slice(0, 16) + '…' : ctx.cap) : '' });
   }
+  /* 한 게시물 안에서는 같은 문장이 두 번 나오지 않게 다시 뽑는다 */
+  function uniqueText(p, ctx) {
+    let text = '';
+    for (let i = 0; i < 8; i++) { text = commentText(p, ctx); if (ctx.texts.indexOf(text) < 0) break; }
+    ctx.texts.push(text);
+    return text;
+  }
   function makeComment(ctx, t) {
     const p = U.wpick(D.personas, function (x) { return personaWeight(x, ctx); }) || D.personas[1];
     const likeBase = Math.max(1, Math.sqrt(ctx.views || 50));
     if (p.fan && !S.flags.firstFan) { S.flags.firstFan = 1; }
     if (p.tone === 'n' && !S.flags.firstHate) { S.flags.firstHate = 1; }
     return {
-      id: U.id('c'), nick: vnick(p), p: p.id, tone: p.tone, fan: !!p.fan, text: commentText(p, ctx),
+      id: U.id('c'), nick: vnick(p), p: p.id, tone: p.tone, fan: !!p.fan, text: uniqueText(p, ctx),
       likes: Math.floor(Math.pow(U.rnd(), 2.2) * likeBase * (p.tone === 'n' ? 0.5 : 1)), rc: U.rnd() < 0.3 ? U.ri(1, Math.max(1, Math.floor(likeBase / 6))) : 0,
       t: t == null ? S.t : t, liked: false, reply: null
     };
   }
   function commentCtx(post, extra) {
-    const tpl = post.tplData || {};
     return Object.assign({
+      texts: post.cmts.map(function (c) { return c.text; }), echo: post.cmts.filter(function (c) { return c.text.indexOf('"') >= 0; }).length,
       tags: post.tags || [], hate: post.hateP || 0.05, viral: !!post.viral, ad: !!post.ad, views: post.views,
       cap: post.custom ? post.title : null, img: post.img, ci: post.ci || null, free: post.free, opts: post.ad ? null : post.opts,
       adOver: post.ad && S.adFatigue >= 3, flop: post.grade === 'flop', repeat: post.repeat, aggro: post.aggro, reversal: S.flags.reversalGlow > S.t
@@ -387,7 +394,7 @@
     post.views = now;
     post.tail = { left: views - now, hours: P.tailHours };
     post.likes = Math.round(now * likeRate);
-    post.comments = Math.max(viral ? 5 : 0, Math.round(now * U.rr(0.006, 0.012) * tpl.cmt * (1 + hateP)));
+    post.comments = Math.max(viral ? 5 : now >= 25 ? 1 : 0, Math.round(now * U.rr(0.007, 0.013) * tpl.cmt * (1 + hateP)));
     post.shares = Math.round(now * U.rr(0.006, 0.014) * shareR * (viral ? 2.5 : 1) * (S.plat === 'text' ? 2.2 : 1));
     if (S.plat === 'photo') post.saves = Math.round(now * U.rr(0.01, 0.025) * saveR * (tpl.arche === 'info' || tpl.arche === 'pro' ? 2.2 : 1));
     if (S.plat === 'text') post.quotes = Math.round(post.shares * U.rr(0.08, 0.2) * (hateP > 0.15 ? 2 : 1));
@@ -430,8 +437,8 @@
     post.gain = addF(gain);
 
     /* 댓글 생성 */
-    const nC = U.clamp(Math.round(4 + Math.log10(now + 10) * 2.6), 5, 18);
-    post.comments = Math.max(post.comments, nC);
+    /* 화면에 보이는 댓글 수는 실제 댓글 수(조회수 비례)를 넘지 않는다 */
+    const nC = Math.min(post.comments, 18);
     addComments(post, nC);
 
     /* 알림 */
@@ -864,8 +871,8 @@
       if (idle > 72 && S.f > 200) { const d = Math.round(S.f * 0.0003); if (d) addF(-d); }
       /* 최근 게시물에 추가 댓글 */
       const lp = S.posts[0];
-      if (lp && !lp.closed && !lp.deleted && S.t - lp.t < 30 && U.rnd() < 0.28) {
-        const n = U.ri(1, 2); addComments(lp, n, S.t); lp.comments += n;
+      if (lp && !lp.closed && !lp.deleted && S.t - lp.t < 30 && U.rnd() < U.clamp(lp.views / 5000, 0.02, 0.28)) {
+        const n = lp.views > 3000 ? U.ri(1, 2) : 1; addComments(lp, n, S.t); lp.comments += n;
         if (U.rnd() < 0.35) { const c = lp.cmts[lp.cmts.length - 1]; notify('cmt', '💬', c.nick + '님이 댓글을 남겼어요: "' + c.text + '"', { s: 'post', id: lp.id }); }
       }
       /* 랜덤 이벤트 */

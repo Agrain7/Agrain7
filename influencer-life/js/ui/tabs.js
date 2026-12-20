@@ -171,7 +171,7 @@
         '<div class="bigstat"><div class="lbl">' + mainLbl + '</div><div class="num" id="rMain">0</div></div><div id="rViral"></div>' +
         '<div class="statrow">' + subs.map(function (x, i) { return '<div><b id="rs' + i + '">0</b><span>' + x[0] + '</span></div>'; }).join('') + '</div>' +
         '<div class="gainbox"><span style="font-size:13px;font-weight:700;opacity:.9">' + P.unit + '</span><b id="rGain">+0</b><span style="font-size:13px;opacity:.9" id="rTotal">' + U.comma(f0) + '명</span></div>' +
-        '<div id="rExtra"></div><div class="btns col" id="rBtns" style="visibility:hidden;margin-top:10px"><button class="btn" data-a="resultcmt" data-id="' + post.id + '">💬 댓글 ' + U.fmt(post.comments) + '개 보러 가기</button><button class="btn ghost" data-a="resultclose">확인</button></div>';
+        '<div id="rExtra"></div><div class="btns col" id="rBtns" style="visibility:hidden;margin-top:10px"><button class="btn" data-a="resultcmt" data-id="' + post.id + '">' + (post.comments ? '댓글 ' + U.fmt(post.comments) + '개 보러 가기' : '게시물 보기') + '</button><button class="btn ghost" data-a="resultclose">확인</button></div>';
       const main = UI.$('#rMain', el), ratio = mainVal / Math.max(1, post.views);
       const st = post.stages.map(function (v) { return Math.round(v * ratio); });
       const preViral = post.viral ? 2 : 3;
