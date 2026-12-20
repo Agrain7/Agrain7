@@ -16,11 +16,11 @@
       if (p.viral) h += '<div class="viralbox' + (p.viral.neg ? ' neg' : '') + '" style="animation:none"><div class="k">' + p.viral.tier + '단계 · ' + p.viral.name + '</div><h3>' + p.viral.emoji + ' ' + esc(p.viral.head) + '</h3><div style="font-size:14px">' + esc(p.viral.msg) + '</div></div>';
       h += '<div class="card"><div class="kv"><span>' + G.plat().unit + ' 증가</span><b class="' + (p.gain >= 0 ? 'pos' : 'neg') + '">' + U.sign(p.gain) + '명</b></div>' + (p.rev ? '<div class="kv"><span>콘텐츠 수익</span><b>' + U.won(p.rev) + '</b></div>' : '') +
         '<div class="kv"><span>업로드</span><b>' + G.timeLabel(p.t) + '</b></div>' + (p.tail && p.tail.left > 0 && !p.deleted ? '<div class="kv"><span>상태</span><b class="pos">아직 조회수가 오르는 중 📈</b></div>' : '') + '</div>';
-      if (!p.deleted) h += '<div class="btns" style="margin-bottom:6px"><button class="btn ghost sm" style="flex:1" data-a="pclose" data-id="' + p.id + '">' + (p.closed ? '🔓 댓글창 열기' : '🔒 댓글창 닫기') + '</button><button class="btn ghost sm" style="flex:1" data-a="pdelete" data-id="' + p.id + '">🗑️ 게시물 삭제</button></div>';
-      h += '<div class="sec-title">댓글 ' + U.fmt(p.comments) + '</div>';
+      if (!p.deleted) h += '<details class="fold-in"><summary>게시물 관리</summary><div class="btns"><button class="btn ghost sm" style="flex:1" data-a="pclose" data-id="' + p.id + '">' + (p.closed ? '🔓 댓글창 열기' : '🔒 댓글창 닫기') + '</button><button class="btn ghost sm" style="flex:1" data-a="pdelete" data-id="' + p.id + '">🗑️ 게시물 삭제</button></div></details>';
+      h += '<div class="sec-title">댓글 ' + U.fmt(p.comments) + '<select class="sel mini" data-ch="csort" aria-label="댓글 정렬"><option value="new"' + (UI.cmtSort !== 'top' ? ' selected' : '') + '>최신순</option><option value="top"' + (UI.cmtSort === 'top' ? ' selected' : '') + '>인기순</option></select></div>';
       if (p.closed) return h + '<div class="card empty"><span class="big">🔒</span>댓글창을 닫아 둔 게시물이에요.</div>';
       if (!p.cmts.length) return h + '<div class="card empty">오래된 게시물이라 댓글을 불러올 수 없어요.</div>';
-      const list = p.cmts.slice().sort(function (a, b) { return (b.t - a.t) || (b.likes - a.likes); });
+      const list = p.cmts.slice().sort(UI.cmtSort === 'top' ? function (a, b) { return b.likes - a.likes; } : function (a, b) { return (b.t - a.t) || (b.likes - a.likes); });
       h += '<div class="card" style="padding:4px 14px">' + list.map(function (c) {
         let r = '';
         if (c.reply) r = '<div class="reply"><b>' + esc(G.s.profile.nick) + '</b> ' + esc(c.reply.text) + '</div><div class="reply"><b>' + esc(c.nick) + '</b> ' + esc(c.reply.back) + '</div>';
@@ -32,6 +32,7 @@
       return h;
     }
   };
+  UI.on('csort', function (d) { UI.cmtSort = d.v; rerender(); });
   UI.on('ropen', function (d) { replyOpen = replyOpen === d.c ? null : d.c; rerender(); });
   UI.on('clike', function (d) { G.likeComment(d.p, d.c); IL.Sfx.play('pop'); rerender(); });
   UI.on('reply', function (d) {
@@ -204,7 +205,7 @@
       const s = G.s; let h = '<div class="card"><div class="row between"><span class="sub">장착한 칭호</span><b>' + (s.profile.title ? '🏅 ' + esc(s.profile.title) : '없음') + '</b></div><div class="bar" style="margin-top:10px"><i style="width:' + (s.ach.length / D.achievements.length * 100) + '%"></i></div><div class="tiny" style="margin-top:6px">달성한 업적을 누르면 칭호를 장착할 수 있어요.</div></div>';
       let grp = '';
       D.achievements.forEach(function (a) {
-        if (a.g !== grp) { grp = a.g; h += '<div class="sec-title">' + grp + ' 업적</div>'; }
+        if (a.g !== grp) { grp = a.g; const all = D.achievements.filter(function (x) { return x.g === grp; }); h += '<div class="sec-title">' + grp + ' 업적 <span class="cnt">' + all.filter(function (x) { return s.ach.indexOf(x.id) >= 0; }).length + '/' + all.length + '</span></div>'; }
         const done = s.ach.indexOf(a.id) >= 0, eq = done && s.profile.title === a.title;
         h += '<button class="ach ' + (done ? 'done' : 'locked') + (eq ? ' equipped' : '') + '" data-a="title" data-id="' + a.id + '"><span class="ae">' + (done ? a.emoji : '❔') + '</span><span class="grow"><span class="bold">' + a.name + '</span><span class="tiny" style="display:block">' + a.desc + '</span>' + (done ? '<span class="chip gold" style="margin-top:4px">칭호: ' + a.title + '</span>' : '') + '</span>' + (eq ? '<span class="chip good">장착 중</span>' : '') + '</button>';
       });

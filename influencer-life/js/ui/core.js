@@ -16,6 +16,40 @@
     fn(el.dataset, el, ev);
   });
 
+  /* select 같은 입력의 change도 같은 방식으로 위임 */
+  doc.addEventListener('change', function (ev) {
+    const el = ev.target; if (!el || !el.dataset || !el.dataset.ch) return;
+    const fn = UI.acts[el.dataset.ch]; if (fn) fn(Object.assign({}, el.dataset, { v: el.value, sel: 1 }), el, ev);
+  });
+
+  /* ───── 섹션 접기 ─────
+     .sec-title 다음에 오는 내용을 묶어 접고 펼 수 있게 만든다. 열림 상태는 기기에 기억한다. */
+  UI.folds = IL.Store.meta().folds || {};
+  UI.foldDefaults = {
+    'tab:home': ['최근 게시물'], 'tab:me': 'all',
+    stats: ['계정 성향'], life: ['집'], shop: ['제작 장비'], ach: [], store: ['다이아로 교환'], settings: 'all'
+  };
+  UI.autoFold = function (root, scope) {
+    const def = UI.foldDefaults[scope]; if (def == null || !root) return;
+    Array.prototype.slice.call(root.children).filter(function (e) { return e.classList.contains('sec-title'); }).forEach(function (h) {
+      const title = (h.childNodes[0] ? h.childNodes[0].textContent : '').trim().replace(/\s*[\d(].*$/, ''), key = scope + '/' + title;
+      const body = doc.createElement('div'); body.className = 'foldbody';
+      let n = h.nextElementSibling;
+      while (n && !n.classList.contains('sec-title')) { const nx = n.nextElementSibling; body.appendChild(n); n = nx; }
+      h.after(body);
+      const open = key in UI.folds ? UI.folds[key] : (def === 'all' || def.indexOf(title) >= 0);
+      h.classList.add('foldable'); h.classList.toggle('closed', !open); h.dataset.fold = key; body.hidden = !open;
+      h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  };
+  doc.addEventListener('click', function (ev) {
+    const h = ev.target.closest('.sec-title.foldable'); if (!h || ev.target.closest('button, select, a')) return;
+    const open = h.classList.contains('closed');
+    h.classList.toggle('closed', !open); h.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (h.nextElementSibling) h.nextElementSibling.hidden = !open;
+    UI.folds[h.dataset.fold] = open; IL.Store.setMeta({ folds: UI.folds }); IL.Sfx.play('tap');
+  });
+
   /* ───── 테마 ───── */
   UI.theme = function () {
     const s = G.s, root = doc.documentElement;
@@ -32,6 +66,7 @@
     const y = scr.scrollTop;
     bar.hidden = false; scr.className = '';
     scr.innerHTML = UI.tabs[UI.tab]();
+    UI.autoFold(scr, 'tab:' + UI.tab);
     scr.scrollTop = keepScroll ? y : 0;
     UI.renderTabbar();
     UI.stack.forEach(function (p) { if (p.dirty !== false) UI.renderPage(p); });
@@ -68,6 +103,7 @@
     const def = UI.pages[p.name];
     const body = $('.page-body', p.el), y = body ? body.scrollTop : 0;
     p.el.innerHTML = '<header class="page-head"><button class="back" data-a="back" aria-label="뒤로">‹</button><h2 class="ell">' + esc(typeof def.title === 'function' ? def.title(p.params) : def.title) + '</h2>' + (def.head ? def.head(p.params) : '') + '</header><div class="page-body">' + def.render(p.params) + '</div>';
+    UI.autoFold($('.page-body', p.el), p.name);
     $('.page-body', p.el).scrollTop = y;
   };
   UI.back = function () {

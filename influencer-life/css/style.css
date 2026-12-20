@@ -531,3 +531,26 @@ html, body { background: #e5e8eb; font-family: 'Pretendard Variable', Pretendard
 .tpl.freew { border: 1.5px solid var(--ink); }
 .tpl.freew .te { background: var(--ink); }
 textarea.tin { font-family: inherit; line-height: 1.4; }
+
+/* ═════════ v1.3 접기·드롭다운 ═════════ */
+.sec-title.foldable { cursor: pointer; user-select: none; background: #fff; border-radius: 14px; padding: 14px 16px; margin: 8px 0; font-size: 15.5px; }
+.sec-title.foldable::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #8b95a1; border-bottom: 2px solid #8b95a1; transform: rotate(225deg); transition: transform .18s; margin: 4px 2px 0 10px; flex: 0 0 auto; }
+.sec-title.foldable.closed::after { transform: rotate(45deg); margin-top: -4px; }
+.sec-title.foldable > button, .sec-title.foldable > select, .sec-title.foldable > .cnt { margin-left: auto; }
+.sec-title .cnt { font-size: 13px; color: var(--sub); font-weight: 600; }
+.foldbody { margin-bottom: 4px; }
+.foldbody > .card:last-child, .foldbody > :last-child { margin-bottom: 8px; }
+.sel { appearance: none; -webkit-appearance: none; width: 100%; min-height: 46px; padding: 0 38px 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b95a1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center; font: inherit; font-weight: 600; color: var(--ink); text-overflow: ellipsis; outline: none; }
+.sel:focus { border-color: var(--ink); }
+.sel.mini { width: auto; min-height: 32px; padding: 0 30px 0 10px; font-size: 13px; border-radius: 8px; background-position: right 10px center; }
+.selrow { display: block; margin-bottom: 10px; }
+.selrow > span { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+details.fold-in { background: var(--soft); border-radius: 12px; padding: 0 12px; margin: 12px 0; }
+details.fold-in > summary { list-style: none; cursor: pointer; padding: 13px 0; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+details.fold-in > summary::-webkit-details-marker { display: none; }
+details.fold-in > summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid #8b95a1; border-bottom: 2px solid #8b95a1; transform: rotate(45deg); margin: -3px 4px 0 auto; transition: transform .18s; flex: 0 0 auto; }
+details.fold-in[open] > summary::after { transform: rotate(225deg); margin-top: 3px; }
+details.fold-in[open] { padding-bottom: 12px; }
+details.fold-in .tin { background: #fff; }
+.page-body > details.fold-in { background: #fff; }
+.spec { margin: 12px 0 4px; }
