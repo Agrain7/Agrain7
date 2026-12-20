@@ -715,3 +715,18 @@ body[data-plat=text] .ubtn { background: var(--pc); }
 .guide .grow-row { display: flex; align-items: center; gap: 10px; padding: 10px 0 0; font-size: 14.5px; }
 .gck { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex: 0 0 auto; }
 .gck.on { background: var(--mint); border-color: var(--mint); color: #fff; }
+
+/* ═════════ v2.0 재미 요소 ═════════ */
+.surge { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #191f28; color: #fff; border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.surge .se { font-size: 26px; animation: blink 1s infinite; }
+.surge b { color: var(--yellow); }
+.duel .drow { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13.5px; }
+.duel .dn { flex: 0 0 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.duel .bar { flex: 1; height: 10px; border-radius: 5px; }
+.duel .bar > i { border-radius: 5px; }
+.duel .drow b { flex: 0 0 52px; text-align: right; font-variant-numeric: tabular-nums; }
+.hero .fnum { font-variant-numeric: tabular-nums; transition: color .3s; }
+.hero .fnum.up { animation: numUp .9s; }
+.hero .fnum.down { animation: numDown .9s; }
+@keyframes numUp { 0% { color: var(--mint); transform: translateY(3px); } 100% { color: var(--ink); transform: none; } }
+@keyframes numDown { 0% { color: var(--red); } 100% { color: var(--ink); } }

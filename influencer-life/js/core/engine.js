@@ -304,6 +304,8 @@
     const tpl = adCtx ? adCtx.tpl : D.contents[tplId];
     const fmt = P.formats.find(function (f) { return f.id === formatId; }) || P.formats[0];
     if (tpl.cost) { if (S.money < tpl.cost) return { error: '제작비가 부족해요 (' + U.won(tpl.cost) + ' 필요)' }; S.money -= tpl.cost; }
+    /* 떡상 타임·연속 흥행 보너스는 만들기 시작한 시점 기준으로 적용한다 */
+    const funM = G.funMult ? G.funMult(tpl) : 1;
     /* 만드는 데 걸리는 시간이 먼저 흐르고, 그다음 게시된다 */
     let instant = false, workH = fmt.h;
     if (S.boosts.instant > 0) { S.boosts.instant--; instant = true; workH = 0; }
@@ -353,7 +355,7 @@
     const statMod = 1 + (st.buzz - 30) / 220 + (st.like - 50) / 400 + heat / 250;
     const vari = Math.exp(U.gauss() * 0.3 * (fmt.vari || 1));
     const expected = base * tpl.reach * (fmt.reach || 1);
-    let views = expected * oReach * fit * trendR * G.timeBoost() * fatigue * repeat * (1 + G.equip('reach')) * statMod * boost * vari * (adCtx ? adCtx.reach : 1) * careR;
+    let views = expected * oReach * fit * trendR * G.timeBoost() * fatigue * repeat * (1 + G.equip('reach')) * statMod * boost * vari * (adCtx ? adCtx.reach : 1) * careR * funM;
 
     /* 바이럴 판정 */
     let viral = null;
@@ -474,6 +476,7 @@
     if (viral.tier >= 2 || U.rnd() < 0.4) commPost(neg ? 'contro' : 'viral', { title: post.title, postId: post.id });
     if (viral.tier >= 4) commPost('viral', { title: post.title, postId: post.id });
     queue({ kind: 'viral', id: post.id });
+    if (viral.tier >= 2 && !neg) queue({ kind: 'event', src: 'life', id: 'vf' });
   }
   function releaseRoll(p, frac, silent) {
     const r = p.roll; if (!r) return false;
@@ -921,6 +924,7 @@
         if (G.plat().revPerView > 0 && S.f >= G.plat().revMinF) p.rev += earn(v * G.plat().revPerView);
       });
       crisisTick();
+      if (G.onHour) G.onHour();
       /* 활동이 끊기면 이탈 */
       const idle = S.t - S.lastPostT;
       if (idle > 72 && S.f > 200) { const d = Math.round(S.f * 0.0003); if (d) addF(-d); }

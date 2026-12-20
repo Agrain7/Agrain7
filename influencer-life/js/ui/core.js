@@ -68,6 +68,10 @@
     bar.hidden = false; scr.className = '';
     scr.innerHTML = UI.tabs[UI.tab]();
     UI.autoFold(scr, 'tab:' + UI.tab);
+    /* 팔로워 숫자가 바뀌면 굴러 올라가는 연출 */
+    const hf = $('#heroF');
+    if (hf && UI.prevF != null && UI.prevF !== G.s.f && keepScroll) { const up = G.s.f > UI.prevF; UI.count(hf, UI.prevF, G.s.f, 700); hf.classList.remove('up', 'down'); void hf.offsetWidth; hf.classList.add(up ? 'up' : 'down'); }
+    UI.prevF = G.s.f;
     scr.scrollTop = keepScroll ? y : 0;
     UI.renderTabbar();
     UI.stack.forEach(function (p) { if (p.dirty !== false) UI.renderPage(p); });

@@ -16,7 +16,7 @@
     }
 
     h += '<div class="hero"><div class="row">' + UI.myAv('lg') + '<div class="grow"><div class="bold" style="font-size:18px">' + UI.myName() + '</div>' +
-      '<div class="chips" style="margin-top:4px"><span class="chip pc">' + cat[1] + ' ' + cat[0] + '</span><span class="chip">' + lv.emoji + ' ' + lv.name + '</span>' + (s.profile.title ? '<span class="chip gold">🏅 ' + esc(s.profile.title) + '</span>' : '') + '</div></div></div>' +
+      '<div class="chips" style="margin-top:4px"><span class="chip pc">' + cat[1] + ' ' + cat[0] + '</span><span class="chip">' + lv.emoji + ' ' + lv.name + '</span>' + (s.profile.title ? '<span class="chip gold">🏅 ' + esc(s.profile.title) + '</span>' : '') + (s.form >= 2 ? '<span class="chip hot">🔥 연속 흥행 ' + s.form + ' · 노출 +' + s.form * 4 + '%</span>' : '') + '</div></div></div>' +
       '<div style="margin-top:14px" class="row between"><div><div class="tiny">' + P.unit + '</div><div class="fnum" id="heroF">' + U.comma(s.f) + '</div></div>' +
       '<div style="text-align:right"><div class="tiny">오늘</div><div class="bold ' + (today >= 0 ? 'pos' : 'neg') + '" style="font-size:18px">' + U.sign(today) + '</div></div></div>' +
       (nx ? '<div class="bar" style="margin-top:10px"><i style="width:' + prog + '%"></i></div><div class="tiny" style="margin-top:4px">다음 등급 ' + nx.emoji + ' ' + nx.name + '까지 ' + U.fmt(nx.min - s.f) + '명</div>' : '<div class="tiny" style="margin-top:8px">최고 등급에 도달했어요 💎</div>') +
@@ -28,6 +28,16 @@
     const boosts = Object.keys(s.boosts).filter(function (k) { return s.boosts[k] > 0; });
     if (boosts.length) h += '<div class="chips" style="margin-bottom:12px">' + boosts.map(function (k) { return '<span class="chip gold">⚡ ' + G.boostName(k) + ' ×' + s.boosts[k] + '</span>'; }).join('') + '</div>';
 
+    /* 떡상 타임 */
+    const sg = G.surge();
+    if (sg) h += '<button class="surge" data-a="tab" data-t="create"><span class="se">⚡</span><span class="grow"><b>떡상 타임 · 노출 ' + sg.mult + '배</b><span style="display:block;font-size:13px;opacity:.9">' + (sg.label ? '"' + sg.label + '" 콘텐츠를 ' : '지금 ') + '올리기 시작하면 적용 · ' + (sg.until - s.t) + '시간 남음</span></span><span>›</span></button>';
+    /* 오늘의 미션 */
+    if (s.hist.posts >= 1) {
+      const ms = G.missions(), left = ms.filter(function (m) { return !m.claimed; }).length;
+      h += '<div class="card guide"><div class="row between"><b>오늘의 미션</b><span class="tiny">' + (left ? '모두 끝내면 바이럴 2배 + 💎5' : '오늘 미션 완료!') + '</span></div>' + ms.map(function (m) {
+        const rw = m.reward.gems ? '💎 ' + m.reward.gems : U.won(m.reward.money);
+        return '<div class="grow-row"><span class="gck' + (m.done ? ' on' : '') + '">' + (m.done ? '✓' : '') + '</span><span class="grow">' + m.label + ' <span class="tiny">' + U.fmt(m.cur) + '/' + U.fmt(m.n) + '</span></span>' + (m.claimed ? '<span class="tiny">받음</span>' : m.done ? '<button class="btn sm" data-a="mission" data-id="' + m.id + '">' + rw + ' 받기</button>' : '<span class="tiny">' + rw + '</span>') + '</div>'; }).join('') + '</div>';
+    }
     /* 첫 걸음 안내 */
     if (G.guideLeft()) {
       const gs = G.guideSteps(), dn = gs.filter(function (x) { return x.claimed; }).length;
@@ -60,7 +70,8 @@
 
     /* 라이벌 소식 */
     const rl = G.rivalList().map(function (r) { return { r: r, d: Math.abs(Math.log((r.f + 500) / (s.f + 500))) }; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 2);
-    h += '<div class="sec-title">라이벌 소식<button data-a="open" data-p="rivals">전체 보기</button></div>' + rl.map(function (x) {
+    const du = G.duel();
+    h += '<div class="sec-title">라이벌 소식<button data-a="open" data-p="rivals">전체 보기</button></div>' + (du ? duelCard(du) : '') + rl.map(function (x) {
       const r = x.r;
       return '<button class="rival" data-a="open" data-p="rivals">' + UI.av(r, 'sm') + '<span class="grow"><span class="bold">@' + r.nick + '</span><span class="tiny" style="display:block">' + r.style + '</span></span><span style="text-align:right"><b>' + U.fmt(r.f) + '</b><span class="tiny" style="display:block">' + (r.f > s.f ? '나보다 ' + U.fmt(r.f - s.f) + ' 많음' : '내가 ' + U.fmt(s.f - r.f) + ' 앞섬') + '</span></span></button>';
     }).join('');
@@ -71,7 +82,14 @@
     h += about ? cpostRow(about) : '<div class="card sub">아직 아무도 내 얘기를 하지 않아요. 유명해지면 달라지겠죠?</div>';
     return h;
   };
+  UI.on('mission', function (d) { const t = G.claimMission(d.id); if (t) { IL.Sfx.play('coin'); UI.toast('미션 완료! ' + t, '', '🎯'); if (/올클리어/.test(t)) UI.confetti(null, 18); UI.refresh(); } });
   UI.on('guide', function (d) { const n = G.claimGuide(d.id); if (n) { IL.Sfx.play('coin'); UI.toast('다이아 +' + n, '', '💎'); UI.refresh(); } });
+  function duelCard(du) {
+    const max = Math.max(1, du.me, du.rv), w = function (v) { return Math.max(4, Math.round(Math.max(0, v) / max * 100)); };
+    return '<div class="card duel"><div class="row between"><b>🥊 주간 대결</b><span class="chip ' + (du.lead ? 'good' : 'bad') + '">' + (du.lead ? '앞서는 중' : '뒤지는 중') + ' · ' + (du.left ? du.left + '일 남음' : '오늘 마감') + '</span></div>' +
+      '<div class="drow"><span class="dn">나</span><span class="bar"><i style="width:' + w(du.me) + '%"></i></span><b>' + du.me.toFixed(1) + '%</b></div>' +
+      '<div class="drow"><span class="dn">@' + du.r.nick + '</span><span class="bar"><i style="width:' + w(du.rv) + '%;background:#8b95a1"></i></span><b>' + du.rv.toFixed(1) + '%</b></div><div class="tiny" style="margin-top:6px">7일간 성장률이 높은 쪽이 이겨요. 이기면 상금과 다이아 8개.</div></div>';
+  }
   UI.on('timemenu', function () {
     UI.modal('<h3>시간 보내기</h3><p class="desc">지금은 ' + G.timeLabel() + '. 시간이 흐르면 조회수가 더 쌓이고, 새 소식이 도착해요.</p><button class="choice" data-a="m" data-v="1">1시간 뒤로</button><button class="choice" data-a="m" data-v="6">6시간 뒤로</button><button class="choice" data-a="m" data-v="next">다음 날 아침으로</button><button class="btn ghost" data-a="m" data-v="no">닫기</button>')
       .then(function (v) { if (v && v !== 'no' && v !== true) UI.acts.adv({ h: v }); });
@@ -126,7 +144,8 @@
     const mine = function (t) { return t[3].indexOf(s.profile.cat) >= 0; }, hot = function (t) { return tr && tr.tags.indexOf(t[0]) >= 0; };
     const cur = D.freeTopics.find(function (t) { return t[0] === d.topic; }) || D.freeTopics[0];
     const topicSel = function (label) { return '<label class="frow"><span>' + label + '</span><select class="sel bare" data-ch="ftopic">' + D.freeTopics.map(function (t) { return '<option value="' + t[0] + '"' + (d.topic === t[0] ? ' selected' : '') + '>' + t[2] + (mine(t) ? ' · 내 분야' : '') + (hot(t) ? ' · 트렌드' : '') + '</option>'; }).join('') + '</select></label>'; };
-    const info = '<div class="chips" style="margin:12px 0">' + (mine(cur) ? '<span class="chip good">내 분야 +25%</span>' : '') + (hot(cur) ? '<span class="chip hot">트렌드 ' + tr.name + '</span>' : tr ? '<span class="chip">지금 트렌드: ' + tr.name + '</span>' : '') +
+    const sg = G.surge(), sgOn = sg && (!sg.topic || sg.topic === d.topic);
+    const info = '<div class="chips" style="margin:12px 0">' + (sg ? '<span class="chip ' + (sgOn ? 'hot' : '') + '">⚡ 떡상 타임 ' + (sgOn ? '적용 · 노출 ' + sg.mult + '배' : '· "' + sg.label + '" 소재만 적용') + '</span>' : '') + (s.form >= 2 ? '<span class="chip hot">🔥 연속 흥행 +' + s.form * 4 + '%</span>' : '') + (mine(cur) ? '<span class="chip good">내 분야 +25%</span>' : '') + (hot(cur) ? '<span class="chip hot">트렌드 ' + tr.name + '</span>' : tr ? '<span class="chip">지금 트렌드: ' + tr.name + '</span>' : '') +
       '<span class="chip ' + (tb > 1 ? 'good' : tb < 1 ? 'bad' : '') + '">' + (tb > 1.1 ? '황금 시간대' : tb > 1 ? '점심 시간대' : tb < 1 ? '새벽 · 노출 ↓' : '보통 시간대') + '</span>' +
       (fat < 1 ? '<span class="chip bad">너무 자주 올렸어요 · 노출 ' + Math.round(fat * 100) + '%</span>' : '') + (s.crisis ? '<span class="chip bad">논란 중 · 사과나 해명은 입장문으로 읽혀요</span>' : '') + '<span class="chip">제작 ' + fmt.h + '시간</span></div>';
     const file = '<input type="file" accept="image/*" data-file="postimg" hidden>';
