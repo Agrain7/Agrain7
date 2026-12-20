@@ -23,8 +23,9 @@
       const list = p.cmts.slice().sort(UI.cmtSort === 'top' ? function (a, b) { return b.likes - a.likes; } : function (a, b) { return (b.t - a.t) || (b.likes - a.likes); });
       h += '<div class="card" style="padding:4px 14px">' + list.map(function (c) {
         let r = '';
-        if (c.reply) r = '<div class="reply"><b>' + esc(G.s.profile.nick) + '</b> ' + esc(c.reply.text) + '</div><div class="reply"><b>' + esc(c.nick) + '</b> ' + esc(c.reply.back) + '</div>';
+        if (c.reply) r = '<div class="reply"><b>' + esc(G.s.profile.nick) + '</b> ' + esc(c.reply.text) + '</div>' + (c.reply.back ? '<div class="reply"><b>' + esc(c.nick) + '</b> ' + esc(c.reply.back) + '</div>' : '');
         else if (replyOpen === c.id) r = '<div class="reply-tones"><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="kind">🥰 다정하게</button><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="wit">😜 재치 있게</button><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="firm">😐 단호하게</button></div><div class="tinrow"><input class="tin" id="rin" maxlength="80" placeholder="직접 답글 쓰기" autocomplete="off"><button class="btn sm" data-a="replytxt" data-p="' + p.id + '" data-c="' + c.id + '">등록</button></div>';
+        if (c.liked && c.heartBack) r += '<div class="reply"><b>' + esc(c.nick) + '</b> ' + esc(c.heartBack) + '</div>';
         return '<div class="cmt' + (c.tone === 'n' ? ' neg' : '') + '">' + UI.vnAv(c.nick) + '<div class="grow"><div class="who">' + esc(c.nick) + (c.fan ? '<span class="fanb">팬</span>' : '') + ' <span class="tiny">' + G.ago(c.t) + '</span></div><div class="body">' + esc(c.text) + '</div>' +
           '<div class="acts"><button class="' + (c.liked ? 'on' : '') + '" data-a="clike" data-p="' + p.id + '" data-c="' + c.id + '" data-quiet="1">' + (c.liked ? '♥' : '♡') + ' ' + U.fmt(c.likes + (c.liked ? 1 : 0)) + '</button>' + (c.reply ? '<span>답글 ' + c.rc + '</span>' : '<button data-a="ropen" data-c="' + c.id + '">답글 달기' + (c.rc ? ' · ' + c.rc : '') + '</button>') + '</div>' + r + '</div></div>';
       }).join('') + '</div>';
@@ -43,7 +44,7 @@
   UI.on('replytxt', function (d) {
     const el = UI.$('#rin'), text = el ? el.value.trim() : ''; if (!text) { UI.toast('답글을 입력해 주세요'); return; }
     const r = G.replyComment(d.p, d.c, 'kind', text); replyOpen = null;
-    if (r) { IL.Sfx.play(r.good ? 'pop' : 'bad'); UI.toast(r.tone === 'rude' ? '말이 좀 셌어요… 캡처될 수도 있어요' : r.good ? '답글을 남겼어요' : '답글이 역효과를 냈어요…'); }
+    if (r) { IL.Sfx.play(r.good ? 'pop' : 'bad'); UI.toast(r.tone === 'rude' ? '말이 좀 셌어요… 캡처될 수도 있어요' : !r.back ? '답글을 남겼어요. 상대는 반응이 없네요' : r.good ? '답글을 남겼어요' : '답글이 역효과를 냈어요…'); }
     rerender(); UI.syncNotifs(); UI.drain(true);
   });
   UI.on('pclose', function (d) { G.togglePostComments(d.id); rerender(); });

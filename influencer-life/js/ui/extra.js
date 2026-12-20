@@ -39,7 +39,7 @@
     readImage(el.files && el.files[0], kind === 'postimg' ? 720 : 0).then(function (url) {
       if (kind === 'postimg') { UI.draft.img = url; UI.resheet(); return; }
       if (kind === 'setupav') { if (UI.keepSetup) UI.keepSetup(); UI.setup.img = url; UI.refreshSetup(); }
-      else if (kind === 'profileav') { G.s.profile.avatar.img = url; G.save(); UI.closeModal(); UI.refresh(); UI.toast('프로필 사진을 바꿨어요'); }
+      else if (kind === 'profileav') { G.s.profile.avatar.img = url; G.noteAction('avatar'); G.save(); UI.closeModal(); UI.refresh(); UI.toast('프로필 사진을 바꿨어요'); }
     }).catch(function (e) { UI.toast(e.message); });
   });
   UI.on('clearmyav', function () { G.s.profile.avatar.img = null; G.save(); UI.closeModal(); UI.refresh(); });
@@ -209,7 +209,7 @@
   UI.on('nicksave', function () {
     const v = UI.$('#nickIn'), name = v ? v.value.trim() : ''; if (!name) { UI.toast('닉네임을 입력해 주세요'); return; }
     const r = G.spendGems('gs_nick'); if (r.error) { UI.toast(r.error); return; }
-    G.s.profile.nick = name; G.save(); UI.closeModal(); UI.toast('닉네임을 바꿨어요'); rerender(); UI.refresh();
+    G.s.profile.nick = name; G.noteAction('nick'); G.save(); UI.closeModal(); UI.toast('닉네임을 바꿨어요'); rerender(); UI.refresh();
   });
   UI.on('iap', function (d) {
     const p = D.iap.find(function (x) { return x.id === d.id; }); if (!p) return;

@@ -116,22 +116,48 @@
     if (!UI.cs.format || !P.formats.some(function (f) { return f.id === UI.cs.format; })) UI.cs.format = P.formats[0].id;
     const fmt = P.formats.find(function (f) { return f.id === UI.cs.format; });
     const fat = G.fatigue(), tb = G.timeBoost(), tr = G.trend();
-    const ph = plat === 'text' ? '지금 무슨 생각을 하고 있나요?' : plat === 'video' ? '영상 제목을 써 보세요' : '사진에 붙일 글을 써 보세요';
-    let h = '<div class="topbar"><div class="brand"><i>✍️</i>' + (plat === 'text' ? '글쓰기' : plat === 'video' ? '영상 올리기' : '새 게시물') + '</div><span class="chip">' + G.timeLabel() + '</span></div>';
-    if (P.formats.length > 1) h += '<div class="seg" style="margin-bottom:10px">' + P.formats.map(function (f) { return '<button data-a="fmt" data-f="' + f.id + '" class="' + (f.id === fmt.id ? 'on' : '') + '">' + f.name + '</button>'; }).join('') + '</div>';
-    h += '<div class="composer"><div class="row" style="align-items:flex-start">' + UI.myAv('sm') + '<textarea id="capIn" rows="5" maxlength="140" placeholder="' + ph + '">' + esc(d.text) + '</textarea></div>' +
-      (d.img ? '<div class="cphoto"><img src="' + d.img + '" alt=""><button data-a="draftclear" aria-label="사진 지우기">✕</button></div>' : '') +
-      '<div class="row between" style="margin-top:10px"><label class="btn line sm">' + (d.img ? '사진 바꾸기' : (plat === 'video' ? '썸네일 사진' : '사진 추가')) + '<input type="file" accept="image/*" data-file="postimg" hidden></label><span class="tiny">' + fmt.desc + ' · ' + fmt.h + '시간</span></div></div>';
     const mine = function (t) { return t[3].indexOf(s.profile.cat) >= 0; }, hot = function (t) { return tr && tr.tags.indexOf(t[0]) >= 0; };
-    h += '<label class="selrow"><span>어떤 콘텐츠인가요?</span><select class="sel" data-ch="ftopic">' + D.freeTopics.map(function (t) { return '<option value="' + t[0] + '"' + (d.topic === t[0] ? ' selected' : '') + '>' + t[1] + ' ' + t[2] + (mine(t) ? ' · 내 분야' : '') + (hot(t) ? ' · 트렌드' : '') + '</option>'; }).join('') + '</select></label>';
     const cur = D.freeTopics.find(function (t) { return t[0] === d.topic; }) || D.freeTopics[0];
-    h += '<div class="chips" style="margin-bottom:14px">' + (mine(cur) ? '<span class="chip good">내 분야 +25%</span>' : '') + (hot(cur) ? '<span class="chip hot">트렌드 ' + tr.name + '</span>' : tr ? '<span class="chip">지금 트렌드: ' + tr.emoji + ' ' + tr.name + '</span>' : '') +
+    const topicSel = function (label) { return '<label class="frow"><span>' + label + '</span><select class="sel bare" data-ch="ftopic">' + D.freeTopics.map(function (t) { return '<option value="' + t[0] + '"' + (d.topic === t[0] ? ' selected' : '') + '>' + t[2] + (mine(t) ? ' · 내 분야' : '') + (hot(t) ? ' · 트렌드' : '') + '</option>'; }).join('') + '</select></label>'; };
+    const info = '<div class="chips" style="margin:12px 0">' + (mine(cur) ? '<span class="chip good">내 분야 +25%</span>' : '') + (hot(cur) ? '<span class="chip hot">트렌드 ' + tr.name + '</span>' : tr ? '<span class="chip">지금 트렌드: ' + tr.name + '</span>' : '') +
       '<span class="chip ' + (tb > 1 ? 'good' : tb < 1 ? 'bad' : '') + '">' + (tb > 1.1 ? '황금 시간대' : tb > 1 ? '점심 시간대' : tb < 1 ? '새벽 · 노출 ↓' : '보통 시간대') + '</span>' +
-      (fat < 1 ? '<span class="chip bad">너무 자주 올렸어요 · 노출 ' + Math.round(fat * 100) + '%</span>' : '') + (s.crisis ? '<span class="chip bad">논란 중 · 사과나 해명을 쓰면 입장문으로 읽혀요</span>' : '') + '</div>';
-    h += '<button class="btn" data-a="freego">올리기</button><p class="tiny center" style="margin-top:10px">쓴 말투와 내용에 따라 반응이 달라져요. 고른 소재와 글이 딴판이면 반응이 나빠집니다.</p>';
-    return h;
+      (fat < 1 ? '<span class="chip bad">너무 자주 올렸어요 · 노출 ' + Math.round(fat * 100) + '%</span>' : '') + (s.crisis ? '<span class="chip bad">논란 중 · 사과나 해명은 입장문으로 읽혀요</span>' : '') + '<span class="chip">제작 ' + fmt.h + '시간</span></div>';
+    const file = '<input type="file" accept="image/*" data-file="postimg" hidden>';
+    const len = d.text.length;
+
+    /* 영상: 썸네일 → 세부정보(제목·설명·카테고리·공개 상태) → 업로드 */
+    if (plat === 'video') {
+      return '<div class="uhead"><b>동영상 업로드</b><button class="ubtn" data-a="freego">업로드</button></div>' +
+        '<label class="vpick" style="' + (d.img ? '' : 'background:' + UI.grad(d.topic)) + '">' + (d.img ? '<img src="' + d.img + '" alt="">' : '<span class="vp-ic">▶</span><span>썸네일 이미지 선택</span>') + file + '<span class="dur">0:00</span></label>' +
+        (d.img ? '<div class="row between" style="margin-top:8px"><span class="tiny">썸네일이 클릭률을 좌우해요</span><button class="chip" data-a="draftclear">썸네일 지우기</button></div>' : '') +
+        '<div class="usec">세부정보</div><label class="frow col"><span>제목 (필수)</span><textarea id="capIn" rows="2" maxlength="100" placeholder="동영상을 설명하는 제목을 추가하세요">' + esc(d.text) + '</textarea><em id="capCnt">' + len + '/100</em></label>' +
+        '<label class="frow col"><span>설명</span><textarea id="descIn" rows="3" maxlength="200" placeholder="시청자에게 동영상에 대해 이야기해 주세요">' + esc(d.desc || '') + '</textarea></label>' +
+        topicSel('카테고리') + '<div class="frow"><span>공개 상태</span><b>공개</b></div><div class="frow"><span>시청자층</span><b>아동용 아님</b></div>' + info +
+        '<button class="btn" data-a="freego">업로드</button>';
+    }
+
+    /* 사진: 사진 고르기 → 문구 입력 → 공유. 아래에서 게시물/릴스/스토리 전환 */
+    if (plat === 'photo') {
+      const label = fmt.id === 'short' ? '새 릴스' : fmt.id === 'story' ? '스토리에 추가' : '새 게시물';
+      return '<div class="uhead"><b>' + label + '</b><button class="ulink" data-a="freego">공유</button></div>' +
+        '<label class="ipick' + (fmt.id === 'photo' ? '' : ' tall') + '" style="' + (d.img ? '' : 'background:' + UI.grad(d.topic)) + '">' + (d.img ? '<img src="' + d.img + '" alt="">' : '<span class="vp-ic">＋</span><span>갤러리에서 ' + (fmt.id === 'photo' ? '사진' : '영상 커버') + ' 선택</span>') + file + '</label>' +
+        (d.img ? '<div style="text-align:right;margin-top:6px"><button class="chip" data-a="draftclear">사진 지우기</button></div>' : '') +
+        '<div class="icap-row">' + UI.myAv('sm') + '<textarea id="capIn" rows="3" maxlength="140" placeholder="문구를 입력하세요...">' + esc(d.text) + '</textarea></div>' +
+        topicSel('주제 추가') + '<div class="frow"><span>사람 태그</span><b class="sub">›</b></div><div class="frow"><span>위치 추가</span><b class="sub">›</b></div>' + info +
+        '<button class="btn" data-a="freego">공유</button>' +
+        '<div class="fmtbar">' + P.formats.map(function (f) { return '<button data-a="fmt" data-f="' + f.id + '" class="' + (f.id === fmt.id ? 'on' : '') + '">' + (f.id === 'photo' ? '게시물' : f.id === 'short' ? '릴스' : '스토리') + '</button>'; }).join('') + '</div>';
+    }
+
+    /* 글: 취소 / 게시하기, 아바타 옆 입력, 아래 도구 줄과 글자 수 */
+    const quote = fmt.id === 'quote';
+    return '<div class="uhead tw"><button class="ulink plain" data-a="tab" data-t="home">취소</button><button class="ubtn" data-a="freego">게시하기</button></div>' +
+      '<div class="tcomp">' + UI.myAv() + '<div class="grow"><textarea id="capIn" rows="5" maxlength="140" placeholder="' + (quote ? '이 글에 한마디 얹어 보세요' : '무슨 일이 일어나고 있나요?') + '">' + esc(d.text) + '</textarea>' +
+      (quote ? '<div class="quote">화제의 글을 인용합니다. 올리면 어떤 글인지 정해져요.</div>' : '') + (d.img ? '<div class="cphoto"><img src="' + d.img + '" alt=""><button data-a="draftclear" aria-label="사진 지우기">✕</button></div>' : '') + '</div></div>' +
+      '<div class="ttools"><label class="tt-ic" aria-label="사진 추가">' + UI.icons.img + file + '</label><button class="tt-ic' + (quote ? ' on' : '') + '" data-a="fmt" data-f="' + (quote ? 'post' : 'quote') + '" aria-label="인용">' + UI.icons.rt + '</button><span class="grow"></span><em id="capCnt">' + len + '/140</em></div>' +
+      topicSel('주제') + info;
   };
-  function keepDraft() { const el = UI.$('#capIn'); if (el) UI.draft.text = el.value; }
+  function keepDraft() { const el = UI.$('#capIn'), ds = UI.$('#descIn'); if (el) UI.draft.text = el.value; if (ds) UI.draft.desc = ds.value; }
+  g.document.addEventListener('input', function (ev) { if (ev.target.id !== 'capIn') return; const c = UI.$('#capCnt'); if (c) c.textContent = ev.target.value.length + '/' + ev.target.maxLength; });
   UI.resheet = function () { keepDraft(); UI.refresh(); };
   UI.on('fmt', function (d) { keepDraft(); UI.cs.format = d.f; UI.refresh(); });
   UI.on('ftopic', function (d) { keepDraft(); UI.draft.topic = d.v; UI.refresh(); });
@@ -150,7 +176,7 @@
     const text = (draft.text || '').trim();
     const go = function () {
       const f0 = G.s.f;
-      const res = draft.free ? G.freePost(text, format, {}, !!draft.img, draft.topic) : G.createPost(tplId, format, opts, null, { caption: text || null, hasImg: !!draft.img });
+      const res = draft.free ? G.freePost(text, format, {}, !!draft.img, draft.topic, (draft.desc || '').trim()) : G.createPost(tplId, format, opts, null, { caption: text || null, hasImg: !!draft.img });
       if (res.error) { UI.toast(res.error); return; }
       if (draft.img) { IL.Img.put(res.post.id, draft.img); IL.Img.prune(G.s.posts.map(function (p) { return p.id; })); }
       UI.showResult(res.post, f0, { label: '업로드 중…', read: res.read });
@@ -240,5 +266,5 @@
   UI.on('editbio', function () {
     UI.modal('<h3>프로필 편집</h3><div class="center" style="margin-bottom:12px">' + UI.myAv('lg') + '<div style="margin-top:8px"><label class="btn line sm">갤러리에서 사진 선택<input type="file" accept="image/*" data-file="profileav" hidden></label>' + (G.s.profile.avatar.img ? ' <button class="btn ghost sm" data-a="clearmyav">기본 이미지로</button>' : '') + '</div></div><div class="field"><label>자기소개</label><input id="bioEdit" maxlength="40" value="' + esc(G.s.profile.bio) + '" placeholder="나를 한 줄로 소개해 보세요"></div><div class="btns"><button class="btn ghost" data-a="m" data-v="no">취소</button><button class="btn" data-a="savebio">저장</button></div>', { center: true });
   });
-  UI.on('savebio', function () { const v = UI.$('#bioEdit'); if (v) { G.s.profile.bio = v.value.trim(); G.save(); } UI.closeModal(); UI.refresh(); });
+  UI.on('savebio', function () { const v = UI.$('#bioEdit'); if (v && v.value.trim() !== G.s.profile.bio) G.noteAction('bio'); if (v) { G.s.profile.bio = v.value.trim(); G.save(); } UI.closeModal(); UI.refresh(); });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

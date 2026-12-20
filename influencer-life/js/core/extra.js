@@ -76,7 +76,9 @@
     G.fx(e);
     let exposed = null;
     if (R.ex && s.f >= 300 && U.rnd() < R.ex[0]) exposed = G.expose(R.ex[1], mine);
-    dm.reply = { text: mine, tone: tone, read: read, back: U.pick(R.back), exposed: exposed ? { id: exposed.id, tone: exposed.tone, title: exposed.title } : null, fx: out };
+    const sk = G.sizeKey ? G.sizeKey() : 'big';
+    const backLine = dm.type === 'fan' && (tone === 'K' || tone === 'W') && D.dmFanBack[sk] ? U.pick(D.dmFanBack[sk]) : U.pick(R.back);
+    dm.reply = { text: mine, tone: tone, read: read, back: backLine, exposed: exposed ? { id: exposed.id, tone: exposed.tone, title: exposed.title } : null, fx: out };
     s.hist.dms++;
     if (tone === 'K' && dm.type === 'fan') G.addF(U.ri(0, 3));
     G.checkAch(); G.save();
@@ -116,6 +118,7 @@
       s.money -= next.price; L[kind]++;
       if (next.buzz) G.fx({ buzz: next.buzz, contro: next.buzz / 4 });
       if (L[kind] >= 2) G.commPost('famous');
+      G.noteAction(kind);
       G.notify('sys', next.emoji, next.name + (kind === 'house' ? '(으)로 이사했어요!' : '을(를) 뽑았어요!'), { s: 'life' });
       G.save(); return { ok: true, item: next };
     }
@@ -139,6 +142,7 @@
       const k = Math.min(6, Math.log10(amt) - 4);
       G.fx({ like: k, trust: k * 0.8 });
       if (amt >= 1000000 && U.rnd() < 0.5) G.commPost('famous');
+      if (amt >= 1000000) G.noteAction('donate');
       G.save(); return { ok: true, donated: amt };
     }
     return { error: '알 수 없는 항목' };
@@ -253,19 +257,21 @@
     const S = D.subjectTopics, chosen = (tags || []).filter(function (t) { return S.indexOf(t) >= 0; });
     return S.indexOf(det[0]) >= 0 && chosen.length > 0 && chosen.indexOf(det[0]) < 0;
   };
-  G.freePost = function (text, formatId, opts, hasImg, topicId) {
+  G.freePost = function (title, formatId, opts, hasImg, topicId, desc) {
+    /* 제목과 설명을 함께 읽어 말투·의도를 판단한다 */
+    const text = desc ? title + ' ' + desc : title;
     const s = G.s, tone = G.readTone(text);
     const ft = D.freeTopics.find(function (x) { return x[0] === topicId; }) || D.freeTopics[0];
     const topic = [ft[0], ft[1], [], ft[3]];
     const ci = G.readText(text);
-    let arche = tone === 'rude' ? 'spicy' : ci.intent === 'rant' ? 'drama' : ci.intent === 'sad' ? 'emo' : ci.intent === 'question' ? 'fan' : tone === 'wit' ? 'humor' : tone === 'sorry' ? (s.crisis ? 'sorry' : 'emo') : tone === 'kind' || ci.intent === 'brag' ? 'emo' : (topic && topic[0] === 'info' ? 'info' : topic && topic[0] === 'humor' ? 'humor' : 'safe');
+    let arche = tone === 'rude' ? 'spicy' : ci.intent === 'rant' || ci.intent === 'bitter' || ci.intent === 'furious' ? 'drama' : ci.intent === 'sad' || ci.intent === 'wry' ? 'emo' : ci.intent === 'question' ? 'fan' : tone === 'wit' ? 'humor' : tone === 'sorry' ? (s.crisis ? 'sorry' : 'emo') : tone === 'kind' || ci.intent === 'brag' ? 'emo' : (topic && topic[0] === 'info' ? 'info' : topic && topic[0] === 'humor' ? 'humor' : 'safe');
     if (/\?\s*$/.test(text.trim()) && arche === 'safe') arche = 'fan';
     const tags = [topic[0]]; if (arche === 'spicy') tags.push('spicy'); if (arche === 'fan') tags.push('qna'); if (arche === 'sorry') tags.push('apology');
     const tpl = Object.assign({}, D.archetypes[arche], {
-      id: 'free_' + arche + '_' + tags[0], emoji: topic ? topic[1] : '✍️', title: text, hook: text, arche: arche,
+      id: 'free_' + arche + '_' + tags[0], emoji: topic ? topic[1] : '✍️', title: title, hook: title, arche: arche,
       cats: topic ? topic[3].concat(['daily']) : null, tags: tags, minF: 0, cost: 0, fx: Object.assign({}, D.archetypes[arche].fx)
     });
-    const res = G.createPost(null, formatId, opts, { tpl: tpl, title: text, reach: 1 }, { caption: text, hasImg: hasImg, mis: G.topicMismatch(text, [ft[0]]), topicLabel: ft[2] });
+    const res = G.createPost(null, formatId, opts, { tpl: tpl, title: title, reach: 1 }, { caption: title, analysis: text, desc: desc || '', hasImg: hasImg, mis: G.topicMismatch(text, [ft[0]]), topicLabel: ft[2] });
     if (res.post) { res.post.free = true; res.read = { tone: tone, topic: ft[2], arche: D.archetypes[arche].label }; G.save(); }
     return res;
   };
@@ -318,8 +324,10 @@
     const sc = { question: hit('question') + (/\?\s*$/.test(t.trim()) ? 2 : 0), sad: hit('sad'), brag: hit('brag'), rant: hit('rant') };
     let intent = 'plain', bs = 0;
     Object.keys(sc).forEach(function (k) { if (sc[k] > bs) { bs = sc[k]; intent = k; } });
-    /* 웃으며 한 말(ㅋㅋ)은 약한 불평·하소연 신호보다 우선한다 */
-    if (tone === 'wit' && bs < 2 && (intent === 'rant' || intent === 'sad')) { intent = 'joke'; bs = 1; }
+    /* 감정의 결: 웃음이 섞인 분노는 헛웃음(bitter), 웃으며 하는 하소연은 씁쓸함(wry), 느낌표·욕설 없는 격한 분노는 furious */
+    const laugh = /ㅋ{2,}|ㅎ{2,}/.test(t), loud = (t.match(/!{2,}|ㅡㅡ|;;|\.{3,}|…/g) || []).length;
+    if (intent === 'rant') { if (laugh) intent = 'bitter'; else if (sc.rant + loud >= 3) intent = 'furious'; }
+    else if (intent === 'sad' && laugh) intent = 'wry';
     if (tone === 'rude') intent = 'rude';
     else if (bs === 0 && tone === 'wit') intent = 'joke';
     /* 핵심 단어: 조사만 떼고, 동사·부사처럼 보이는 건 버린다 */
@@ -355,7 +363,7 @@
       return done(fresh(C.neutral.n));
     }
     if (ci.intent === 'rude') return done(fresh(r < 0.6 ? C.rudePos : C.neutral.x));
-    const soft = ci.intent === 'sad';
+    const soft = ci.intent === 'sad' || ci.intent === 'wry';
     if (ci.intent !== 'plain' && r < 0.5) {
       if (ci.intent === 'question' && ci.topic === 'food' && U.rnd() < 0.7) return done(fresh(C.questionFood));
       return done(fresh(C[ci.intent]));
@@ -400,5 +408,33 @@
     }
     if (p.tone === 'p' && have.length && U.rnd() < 0.08) return U.pick(D.cmtGear[U.pick(have)].good);
     return null;
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* 계정 규모에 맞는 반응, 내 행동 기록 */
+(function (g) {
+  const IL = g.IL, D = IL.D, U = IL.U, G = IL.G;
+  G.sizeKey = function () { const f = G.s.f; return f < 3000 ? 'small' : f < 50000 ? 'mid' : 'big'; };
+  /* 내 답글에 대한 상대의 반응. 작은 계정일수록 담백하고, 아예 답이 없는 경우도 많다. */
+  G.replyBack = function (c) {
+    const k = G.sizeKey(), silent = { small: 0.45, mid: 0.3, big: 0.15 }[k] * (c.fan ? 0.6 : 1);
+    if (U.rnd() < silent) return null;
+    return G.fill(U.pick(D.replyBack[k]));
+  };
+  G.heartBack = function (c) {
+    const k = G.sizeKey(), p = { small: 0.12, mid: 0.2, big: 0.35 }[k] * (c.fan ? 1.5 : 1);
+    return c.tone !== 'n' && U.rnd() < p ? U.pick(D.heartBack[k]) : null;
+  };
+  /* 내가 한 행동을 적어 두면 다음 게시물 댓글에서 누군가 알아본다 */
+  G.noteAction = function (k) {
+    const s = G.s; s.recent = (s.recent || []).filter(function (x) { return x.k !== k && s.t - x.t < 72; });
+    s.recent.push({ k: k, t: s.t, n: 0 }); G.save();
+  };
+  G.actionLine = function (post) {
+    const s = G.s, done = post.actDone || (post.actDone = []);
+    const cand = (s.recent || []).filter(function (x) { return s.t - x.t < 72 && x.n < 2 && done.indexOf(x.k) < 0 && D.cmtAction[x.k]; });
+    if (!cand.length) return null;
+    const a = U.pick(cand); done.push(a.k); a.n++;
+    return U.pick(D.cmtAction[a.k]);
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

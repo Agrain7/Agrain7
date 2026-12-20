@@ -674,3 +674,39 @@ body[data-plat=text] .foldbody > .tcard:last-child { border-bottom: 0; }
 .dotlive { width: 10px; height: 10px; border-radius: 50%; background: var(--red); flex: 0 0 auto; animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: .25; } }
 .cmt.new { animation: fade .6s; }
+
+/* ═════════ v1.8 플랫폼별 업로드 화면 ═════════ */
+.uhead { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 14px; font-size: 18px; }
+.uhead b { font-weight: 800; letter-spacing: -.02em; }
+.ubtn { background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; padding: 8px 16px; border-radius: 999px; }
+body[data-plat=video] .ubtn { background: #065fd4; border-radius: 18px; }
+body[data-plat=text] .ubtn { background: var(--pc); }
+.ulink { color: #0095f6; font-weight: 700; font-size: 16px; }
+.ulink.plain { color: var(--ink); font-weight: 500; }
+.vpick, .ipick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; position: relative; overflow: hidden; cursor: pointer; color: #4e5968; font-weight: 600; font-size: 14px; }
+.vpick { aspect-ratio: 16 / 9; border-radius: 12px; margin: 0; }
+.ipick { aspect-ratio: 1 / 1; margin: 0 -16px; }
+.ipick.tall { aspect-ratio: 4 / 5; }
+.vpick img, .ipick img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vp-ic { width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 255, 255, .85); display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--ink); }
+.vpick .dur { position: absolute; right: 8px; bottom: 8px; background: rgba(0, 0, 0, .8); color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 4px; }
+.usec { font-size: 13px; font-weight: 700; color: var(--sub); margin: 18px 0 4px; }
+.frow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.frow > span { color: var(--ink); flex: 0 0 auto; }
+.frow.col { flex-direction: column; align-items: stretch; gap: 4px; position: relative; }
+.frow.col > span { font-size: 12px; color: var(--sub); }
+.frow textarea { border: 0; outline: none; resize: none; font: inherit; font-size: 16px; line-height: 1.45; background: none; color: var(--ink); padding: 0; width: 100%; }
+.frow em, .ttools em { font-style: normal; font-size: 12px; color: var(--sub); align-self: flex-end; }
+.sel.bare { border: 0; min-height: 0; padding: 0 22px 0 0; width: auto; max-width: 62%; text-align: right; font-weight: 600; background-position: right 2px center; background-color: transparent; }
+.icap-row { display: flex; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
+.icap-row textarea { flex: 1; min-width: 0; border: 0; outline: none; resize: none; font: inherit; font-size: 16px; line-height: 1.45; background: none; color: var(--ink); padding: 4px 0 0; }
+.fmtbar { display: flex; justify-content: center; gap: 4px; margin: 18px auto 0; background: rgba(25, 31, 40, .88); border-radius: 999px; padding: 4px; width: max-content; }
+.fmtbar button { color: rgba(255, 255, 255, .6); font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 999px; }
+.fmtbar button.on { color: #fff; background: rgba(255, 255, 255, .18); }
+.tcomp { display: flex; gap: 12px; align-items: flex-start; min-height: 150px; }
+.tcomp textarea { width: 100%; border: 0; outline: none; resize: none; font: inherit; font-size: 19px; line-height: 1.45; background: none; color: var(--ink); padding: 6px 0 0; }
+.tcomp textarea::placeholder, .frow textarea::placeholder, .icap-row textarea::placeholder { color: #9aa4b2; }
+.ttools { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.tt-ic { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; color: var(--pc); border-radius: 50%; cursor: pointer; }
+.tt-ic.on { background: var(--pc-soft); }
+.vdesc { background: #f2f2f2; border-radius: 12px; padding: 12px; font-size: 14px; margin-top: 12px; white-space: pre-line; word-break: break-word; }

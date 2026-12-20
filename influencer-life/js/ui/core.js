@@ -224,6 +224,7 @@
     rt: ic('<path d="M7 7h10l-2.500-2.500M17 17H7l2.500 2.500M17 7v6M7 17v-6"/>'),
     views: ic('<path d="M5 20V10M12 20V4M19 20v-7"/>'),
     like: ic('<path d="M7 11v9H4v-9zM7 11l4-7.500c1.600 0 2.600 1.200 2.300 2.800L12.700 10H18c1.300 0 2.200 1.200 1.900 2.400l-1.500 6c-.2.900-1 1.600-1.900 1.600H7"/>'),
+    img: ic('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.800"/><path d="M4 18l5-5 4 4 3-3 4 4"/>'),
     more: ic('<circle cx="5" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="19" cy="12" r="1.200"/>')
   });
   UI.pimg = function (p) { const u = p.img && IL.Img ? IL.Img.get(p.id) : null; return u ? '<img class="ph" src="' + u + '" alt="">' : ''; };
@@ -240,7 +241,7 @@
       const meta = '조회수 ' + U.fmt(p.views) + '회 · ' + G.ago(p.t);
       if (mode === 'mini') return '<button class="vrow' + cls + '"' + open + '>' + thumb + '<span class="grow"><span class="vt">' + esc(p.title) + '</span><span class="vm">' + nick + '</span><span class="vm">' + meta + '</span>' + (vtag || adtag ? '<span class="vm">' + vtag + adtag + '</span>' : '') + '</span></button>';
       return '<' + tag + ' class="vcard' + cls + '"' + open + '>' + thumb + '<div class="vinfo">' + (full ? '' : UI.myAv('sm')) + '<div class="grow"><div class="vt big">' + esc(p.title) + '</div><div class="vm">' + (full ? '' : nick + ' · ') + meta + ' ' + vtag + adtag + '</div></div></div>' +
-        (full ? '<div class="vchan">' + UI.myAv('sm') + '<div class="grow"><b>' + UI.myName() + '</b><div class="vm">' + P.unit + ' ' + U.fmt(G.s.f) + '명</div></div><span class="pill dark">내 채널</span></div><div class="vacts"><span class="pill">' + I.like + ' ' + U.fmt(p.likes) + '</span><span class="pill">' + I.cmt + ' ' + U.fmt(p.comments) + '</span><span class="pill">' + I.send + ' 공유 ' + U.fmt(p.shares) + '</span></div>' : '') + '</' + tag + '>';
+        (full && p.desc ? '<div class="vdesc">' + esc(p.desc) + '</div>' : '') + (full ? '<div class="vchan">' + UI.myAv('sm') + '<div class="grow"><b>' + UI.myName() + '</b><div class="vm">' + P.unit + ' ' + U.fmt(G.s.f) + '명</div></div><span class="pill dark">내 채널</span></div><div class="vacts"><span class="pill">' + I.like + ' ' + U.fmt(p.likes) + '</span><span class="pill">' + I.cmt + ' ' + U.fmt(p.comments) + '</span><span class="pill">' + I.send + ' 공유 ' + U.fmt(p.shares) + '</span></div>' : '') + '</' + tag + '>';
     }
 
     if (plat === 'photo') {

@@ -165,6 +165,8 @@
     return w;
   }
   function commentText(p, ctx) {
+    /* 최근에 내가 한 행동(프사 변경, 글 삭제, 이사 등)을 알아보는 댓글 */
+    if (G.actionLine && p.tone !== 'n' && ctx.texts.length >= 1 && U.rnd() < 0.22) { const gp0 = G.post(ctx.pid); const al = gp0 ? G.actionLine(gp0) : null; if (al) return al; }
     /* 장비가 계정 규모에 못 미치면 화질·소품을 긁는 댓글이 가끔 달린다 */
     if (!ctx.gear && G.gearLine && U.rnd() < 0.5) { const gl = G.gearLine(p); if (gl) { ctx.gear = 1; const gp = G.post(ctx.pid); if (gp) gp.gearDone = 1; return gl; } }
 
@@ -243,13 +245,13 @@
     } else if (c.tone === 'n') {
       const p = tone === 'firm' ? 0.5 + S.stats.trust / 400 : tone === 'wit' ? 0.62 : 0.55;
       good = U.rnd() < p;
-      back = U.pick(good ? D.cmtSit.replySoft : D.cmtSit.replyNeg);
+      back = U.rnd() < (good ? 0.4 : 0.25) ? null : U.pick(good ? D.cmtSit.replySoft : D.cmtSit.replyNeg); /* 대꾸 없이 사라지는 사람도 있다 */
       if (tone === 'firm') { fx(good ? { trust: 0.6 } : { contro: 1.2, buzz: 0.6 }); }
       else if (tone === 'wit') { fx(good ? { buzz: 1, like: 0.4 } : { contro: 0.6 }); }
       else { fx(good ? { like: 0.7 } : { like: 0.1 }); }
       if (tone === 'firm' && !good && S.f >= 1500 && !S.crisis && U.rnd() < 0.06) startCrisis('c16', { postId: postId });
     } else {
-      back = G.fill(U.pick(D.cmtSit.reply));
+      back = G.replyBack ? G.replyBack(c) : G.fill(U.pick(D.cmtSit.reply));
       fx(tone === 'kind' ? { friend: 0.4, loyal: 0.5 } : tone === 'wit' ? { friend: 0.5, buzz: 0.5 } : { friend: -0.3, trust: 0.2 });
       if (tone === 'firm') { back = U.pick(['아… 넵 ㅠ', '앗 죄송해요', '그냥 한 말인데…']); good = false; }
       else if (c.fan || U.rnd() < 0.3) addF(U.ri(0, 2));
@@ -263,7 +265,7 @@
     const post = G.post(postId); if (!post) return;
     const c = post.cmts.find(function (x) { return x.id === cmtId; }); if (!c) return;
     c.liked = !c.liked;
-    if (c.liked && !c.likedOnce) { c.likedOnce = 1; if (c.tone !== 'n') fx({ friend: 0.2 }); }
+    if (c.liked && !c.likedOnce) { c.likedOnce = 1; if (c.tone !== 'n') fx({ friend: 0.2 }); if (G.heartBack) c.heartBack = G.heartBack(c); }
     G.save();
   };
 
@@ -320,13 +322,14 @@
     });
 
     /* 직접 쓴 문구의 말투와 정성 보너스 */
-    const capTone = extra.caption ? G.readTone(extra.caption) : null;
+    const capSrc = extra.analysis || extra.caption;
+    const capTone = capSrc ? G.readTone(capSrc) : null;
     if (capTone === 'rude') { oHate *= 3; oRisk *= 2; oReach *= 1.1; }
     else if (capTone === 'wit') oViral *= 1.12;
     else if (capTone === 'kind') oFx.like = (oFx.like || 0) + 0.5;
     const careR = 1 + (extra.caption ? 0.05 : 0) + (extra.hasImg ? 0.08 : 0);
     /* 고른 소재와 직접 쓴 글이 딴판이면 반응이 나빠진다 */
-    const mis = extra.caption && !isAd ? (extra.mis != null ? extra.mis : (G.topicMismatch ? G.topicMismatch(extra.caption, tpl.tags) : false)) : false;
+    const mis = extra.caption && !isAd ? (extra.mis != null ? extra.mis : (G.topicMismatch ? G.topicMismatch(capSrc, tpl.tags) : false)) : false;
     if (mis) { oReach *= 0.7; oHate *= 2.2; oConv *= 0.7; oFx.like = (oFx.like || 0) - 1; oFx.trust = (oFx.trust || 0) - 0.5; }
 
     /* 분야 적합도, 트렌드, 피로도, 반복 */
@@ -392,7 +395,7 @@
     if (chosen.title === 'aggro') title = tpl.hook + ' ' + U.pick(D.aggroDeco);
     if (tpl.quote || fmt.id === 'quote') { post.quoteOf = U.pick(D.quoteTargets); }
     if (adCtx) title = adCtx.title;
-    if (extra.caption && !isAd) { title = extra.caption; if (G.readText) { post.ci = G.readText(extra.caption); post.ci.mis = !!mis; post.ci.label = extra.topicLabel || tpl.title; } post.free = !!(adCtx && !isAd); }
+    if (extra.caption && !isAd) { title = extra.caption; if (extra.desc) post.desc = extra.desc; if (G.readText) { post.ci = G.readText(capSrc); post.ci.mis = !!mis; post.ci.label = extra.topicLabel || tpl.title; } post.free = !!(adCtx && !isAd); }
     post.title = title;
 
     const tailShare = P.tailShare * (viral ? 0.7 : 1);
@@ -431,6 +434,7 @@
 
     S.posts.unshift(post);
     if (S.posts.length > 40) { S.posts.slice(40).forEach(function (p) { p.cmts = []; }); S.posts.length = 90 > S.posts.length ? S.posts.length : 90; }
+    if (S.hist.posts > 3 && S.t - S.lastPostT > 72 && G.noteAction) G.noteAction('quiet');
     S.hist.posts++; S.lastPostT = S.t;
     /* 올리자마자는 한두 개의 반응만 보이고, 나머지는 3시간에 걸쳐 들어온다 */
     T.gain = gain;
@@ -512,8 +516,8 @@
   function stagesOf(v) { return [Math.max(1, Math.round(v * U.rr(0.01, 0.03))), Math.round(v * U.rr(0.08, 0.15)), Math.round(v * U.rr(0.35, 0.5)), v]; }
 
   /* 게시물 관리 */
-  G.togglePostComments = function (id) { const p = G.post(id); if (p) { p.closed = !p.closed; if (p.closed) fx({ friend: -1 }); G.save(); } };
-  G.deletePost = function (id) { const p = G.post(id); if (p) { p.deleted = true; p.tail.left = 0; fx({ trust: -0.5 }); G.save(); } };
+  G.togglePostComments = function (id) { const p = G.post(id); if (p) { p.closed = !p.closed; if (p.closed) { fx({ friend: -1 }); if (G.noteAction && p.views > 300) G.noteAction('closed'); } G.save(); } };
+  G.deletePost = function (id) { const p = G.post(id); if (p) { p.deleted = true; p.tail.left = 0; fx({ trust: -0.5 }); if (G.noteAction && p.views > 300) G.noteAction('del'); G.save(); } };
 
   /* ═════════ 커뮤니티 ═════════ */
   function commPost(trig, ctx) {
@@ -595,7 +599,7 @@
       const ticket = !!S.flags.collabTicket; if (ticket) S.flags.collabTicket = 0;
       if (ticket || U.rnd() < p) {
         const gain = Math.round(Math.min(rs.f, S.f * 3 + 2000) * U.rr(0.02, 0.05));
-        rs.rel = U.clamp(rs.rel + 12, -100, 100); S.hist.collabs++; addF(gain); fx({ buzz: 4, like: 1 });
+        rs.rel = U.clamp(rs.rel + 12, -100, 100); S.hist.collabs++; addF(gain); if (G.noteAction) G.noteAction('collab'); fx({ buzz: 4, like: 1 });
         commPost('rival', { rival: r.name });
         text = '@' + r.nick + '와(과) 합방 성사! ' + G.plat().unit + ' +' + U.fmt(gain) + '명';
         G.advance(4, { quiet: true });
@@ -1095,7 +1099,7 @@
     if (sess.bad >= 2 && !S.crisis && S.f >= 8000 && U.rnd() < 0.5) { startCrisis('c17'); commPost('livebad'); note = '방송 중 정색한 장면이 클립으로 퍼지고 있어요…'; }
     else if (sess.peak > 50 && U.rnd() < 0.45) commPost('live');
     S.totalViews += sess.total; S.daily.views += sess.total;
-    S.flags.lastLiveT = S.t;
+    S.flags.lastLiveT = S.t; if (G.noteAction && sess.peak > 20) G.noteAction('live');
     notify('live', '📡', '라이브 종료! 누적 시청자 ' + U.fmt(sess.total) + '명, 후원 ' + U.won(sess.donate), { s: 'live' });
     log('라이브(' + t.name + '): 최고 ' + U.fmt(sess.peak) + '명, +' + U.won(money));
     const happened = G.advance(2, {});
