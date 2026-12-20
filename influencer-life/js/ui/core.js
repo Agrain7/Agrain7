@@ -26,7 +26,7 @@
      .sec-title 다음에 오는 내용을 묶어 접고 펼 수 있게 만든다. 열림 상태는 기기에 기억한다. */
   UI.folds = IL.Store.meta().folds || {};
   UI.foldDefaults = {
-    'tab:home': ['최근 게시물'], 'tab:me': 'all',
+    studio: ['최근 게시물'], 'tab:me': 'all',
     stats: ['계정 성향'], life: ['집'], shop: ['제작 장비'], ach: [], store: ['다이아로 교환'], settings: 'all'
   };
   UI.autoFold = function (root, scope) {
@@ -88,7 +88,7 @@
       me: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>'),
       plus: svg('<path d="M12 5v14M5 12h14"/>')
     };
-    $('#tabbar').innerHTML = b('home', IC.home, '홈') + b('comm', IC.comm, '커뮤니티', c) +
+    $('#tabbar').innerHTML = b('home', IC.home, '홈') + b('comm', IC.comm, '탐색', c) +
       '<button class="fab" data-a="tab" data-t="create" aria-label="콘텐츠 만들기"><span class="plus">' + IC.plus + '</span></button>' +
       b('notif', IC.notif, '알림', n) + b('me', IC.me, '프로필');
   };
@@ -231,6 +231,8 @@
      video: 큰 썸네일 + 제목 + 채널 줄 / photo: 계정 헤더 + 사진 + 아이콘 줄 + 캡션 / text: 아바타 옆 본문 + 반응 줄 */
   const ic = function (d, fill) { return '<svg class="ic" viewBox="0 0 24 24" fill="' + (fill || 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
   const I = (UI.icons = {
+    heartOn: ic('<path d="M12 20.500s-7.500-4.400-9.300-9.200C1.500 7.800 3.700 4.500 7 4.500c2 0 3.600 1.100 5 3 1.400-1.900 3-3 5-3 3.300 0 5.500 3.300 4.300 6.800C19.500 16.100 12 20.500 12 20.500z"/>', '#f04452').replace('stroke="currentColor"', 'stroke="#f04452"'),
+    clock: ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>'),
     heart: ic('<path d="M12 20.5s-7.5-4.4-9.3-9.2C1.500 7.800 3.700 4.500 7 4.500c2 0 3.600 1.100 5 3 1.400-1.900 3-3 5-3 3.300 0 5.500 3.300 4.300 6.800C19.500 16.100 12 20.500 12 20.500z"/>'),
     cmt: ic('<path d="M21 12a8 8 0 0 1-11.600 7.100L4 20l1-4.600A8 8 0 1 1 21 12z"/>'),
     send: ic('<path d="M21 3 10.500 13.500M21 3l-6.500 18-4-8-8-4z"/>'),

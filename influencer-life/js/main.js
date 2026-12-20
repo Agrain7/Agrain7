@@ -27,8 +27,13 @@
     const ae = g.document.activeElement, typing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
     if (!typing && !UI.modalOpen() && !UI.$('.result')) {
       const top = UI.stack[UI.stack.length - 1];
-      if (top) { if (top.name === 'post') UI.renderPage(top); }
-      else if (UI.tab !== 'create') UI.refresh();
+      if (top) { if (top.name === 'post' || top.name === 'studio') UI.renderPage(top); }
+      else if (UI.tab === 'home' && G.rolling()) {
+        /* 피드를 통째로 다시 그리면 스크롤과 터치가 끊기므로 숫자와 진행 막대만 고친다 */
+        const hf = UI.$('#heroF'); if (hf && UI.prevF !== G.s.f) { UI.count(hf, UI.prevF == null ? G.s.f : UI.prevF, G.s.f, 700); UI.prevF = G.s.f; }
+        const rp = G.s.posts.find(function (p) { return p.roll; }), bar = UI.$('.rollbar .bar > i');
+        if (rp && bar) bar.style.width = Math.round((1 - G.rollLeft(rp) / rp.roll.h) * 100) + '%'; else UI.refresh();
+      } else if (UI.tab === 'home') UI.refresh();
     }
     UI.drain();
   }, TICK * 1000);

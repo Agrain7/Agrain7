@@ -3,7 +3,57 @@
   const IL = g.IL, D = IL.D, U = IL.U, G = IL.G, UI = IL.UI, esc = UI.esc;
 
   /* ═════════ 홈(메인 대시보드) ═════════ */
+  /* ═════════ 홈 = 피드 ═════════
+     켜면 다른 사람들의 글이 먼저 보이고, 내 글은 그 사이에 섞여 있다. 숫자와 관리 도구는 스튜디오에 둔다. */
   UI.tabs.home = function () {
+    const s = G.s, P = G.plat(), today = s.f - s.daily.f, dmN = G.dmUnread();
+    let h = '<div class="fhead"><div class="brand"><i>' + P.emoji + '</i>' + P.name + '</div><div class="row" style="gap:4px"><button class="hbtn" data-a="timemenu" aria-label="시간 보내기">' + UI.icons.clock + '</button><button class="hbtn" data-a="open" data-p="dm" aria-label="메시지">' + UI.icons.send + (dmN ? '<span class="badge">' + dmN + '</span>' : '') + '</button></div></div>';
+    /* 내 계정 요약: 누르면 스튜디오 */
+    const alerts = (s.offers.length ? 1 : 0) + (G.missions && s.hist.posts >= 1 ? G.missions().filter(function (m) { return m.done && !m.claimed; }).length : 0) + (G.guideLeft() ? G.guideSteps().filter(function (x) { return x.done && !x.claimed; }).length : 0);
+    h += '<button class="mybar" data-a="open" data-p="studio">' + UI.myAv('sm') + '<span class="grow"><b id="heroF">' + U.comma(s.f) + '</b> <span class="tiny">' + P.unit + '</span> <span class="tiny ' + (today >= 0 ? 'pos' : 'neg') + '">오늘 ' + U.sign(today) + '</span></span><span class="mystudio">스튜디오' + (alerts ? '<span class="badge">' + alerts + '</span>' : '') + ' ›</span></button>';
+    if (s.crisis) { const c = G.crisisData(); h += '<button class="crisis-banner" data-a="crisis"><span class="e">🚨</span><span class="grow"><b>논란 진행 중 · ' + esc(c.kind) + '</b><br><span style="font-size:13px;opacity:.95">' + (s.crisis.responded ? '대응 완료 — 가라앉는 중' : '눌러서 대응하기') + '</span></span><span>›</span></button>'; }
+    const sg = G.surge();
+    if (sg) h += '<button class="surge" data-a="tab" data-t="create"><span class="se">⚡</span><span class="grow"><b>떡상 타임 · 노출 ' + sg.mult + '배</b><span style="display:block;font-size:13px;opacity:.9">' + (sg.label ? '"' + sg.label + '" 콘텐츠 · ' : '') + (sg.until - s.t) + '시간 남음</span></span><span>›</span></button>';
+    const rolling = s.posts.filter(function (p) { return p.roll; });
+    if (rolling.length) { const rp = rolling[0], pct = Math.round((1 - G.rollLeft(rp) / rp.roll.h) * 100);
+      h += '<div class="rollbar"><span class="dotlive"></span><button class="grow" style="text-align:left" data-a="open" data-p="post" data-id="' + rp.id + '"><b>내 글에 반응이 들어오는 중</b><span class="bar" style="margin-top:6px;display:block"><i style="width:' + pct + '%"></i></span></button><button class="chip" data-a="rush">바로 보기</button></div>'; }
+    if (!s.posts.length) h += '<button class="card firstpost" data-a="tab" data-t="create"><b>아직 올린 게시물이 없어요</b><span class="sub" style="display:block;margin-top:4px">아래 ＋ 버튼으로 첫 글을 올려 보세요. 다른 사람 글에 댓글을 달아도 사람들이 찾아와요.</span></button>';
+    h += '<div class="feed">' + G.feed().map(function (x) { return x.mine ? '<div class="fmine"><div class="tiny" style="margin:0 0 6px">내 게시물</div>' + UI.postCard(x.post) + '</div>' : UI.feedCard(x.f); }).join('') + '</div>';
+    return h;
+  };
+  /* 다른 사람의 글 카드 */
+  UI.feedCard = function (f) {
+    const plat = G.s.plat, r = f.rid ? D.rivals.find(function (x) { return x.id === f.rid; }) : null;
+    const av = r ? UI.av(Object.assign({ npc: 1 }, r), 'sm') : UI.vnAv(f.nick);
+    const fol = r ? '<button class="folbtn' + (G.s.following[f.rid] ? ' on' : '') + '" data-a="ffollow" data-id="' + f.rid + '">' + (G.s.following[f.rid] ? '팔로잉' : '팔로우') + '</button>' : '';
+    const head = '<div class="fch">' + av + '<div class="grow"><b>' + esc(f.nick) + '</b>' + (r && r.tier >= 3 ? '<span class="verified">✓</span>' : '') + '<div class="vm">' + (r ? G.plat().unit + ' ' + U.fmt(G.s.rivals[f.rid].f) + '명 · ' : '') + G.ago(f.t) + '</div></div>' + fol + '</div>';
+    const acts = '<div class="fca"><button class="' + (f.liked ? 'on' : '') + '" data-a="flike" data-id="' + f.id + '" data-quiet="1">' + (f.liked ? UI.icons.heartOn : UI.icons.heart) + '<span>' + U.fmt(f.likes) + '</span></button><button data-a="fcmt" data-id="' + f.id + '">' + UI.icons.cmt + '<span>' + U.fmt(f.cm) + '</span></button>' + (plat === 'text' ? '<span class="vm" style="margin-left:auto">조회 ' + U.fmt(f.views) + '</span>' : '') + '</div>';
+    const mine = f.mine ? '<div class="fmy"><b>' + esc(G.s.profile.nick) + '</b> ' + esc(f.mine.text) + (f.mine.back ? '<div class="fback"><b>' + esc(f.nick) + '</b> ' + esc(f.mine.back) + '</div>' : '') + '</div>' : '';
+    if (plat === 'text') return '<div class="fcard tw">' + head + '<div class="ftxt">' + esc(f.text) + '</div>' + acts + mine + '</div>';
+    const thumb = '<div class="fthumb' + (plat === 'video' ? ' wide' : '') + '" style="background:' + UI.grad(f.id) + '">' + (D.topicIcon[f.topic] || '✨') + (plat === 'video' ? '<span class="dur">' + (6 + f.text.length % 12) + ':' + ('0' + f.text.length * 7 % 60).slice(-2) + '</span>' : '') + '</div>';
+    if (plat === 'video') return '<div class="fcard">' + thumb + head.replace('<div class="vm">', '<div class="ftitle">' + esc(f.text) + '</div><div class="vm">조회수 ' + U.fmt(f.views) + '회 · ') + acts + mine + '</div>';
+    return '<div class="fcard">' + head + thumb + acts + '<div class="ftxt"><b>' + esc(f.nick) + '</b> ' + esc(f.text) + '</div>' + mine + '</div>';
+  };
+  UI.on('flike', function (d) { const r = G.feedLike(d.id); if (!r) return; IL.Sfx.play('pop'); if (r.note) UI.toast(r.note); UI.refresh(); });
+  UI.on('ffollow', function (d) { const r = G.feedFollow(d.id); if (!r) return; IL.Sfx.play(r.back ? 'up' : 'tap'); if (r.back) UI.toast('맞팔 성공!', '', '🤝'); UI.refresh(); UI.syncNotifs(); });
+  UI.on('fcmt', function (d) {
+    const f = G.feedPost(d.id); if (!f) return;
+    const list = G.feedComments(f).map(function (c) { return '<div class="cmt" style="padding:8px 0">' + UI.vnAv(c.nick) + '<div class="grow"><div class="who">' + esc(c.nick) + '</div><div class="body">' + esc(c.text) + '</div></div></div>'; }).join('');
+    UI.modal('<div class="row">' + (f.rid ? UI.av(Object.assign({ npc: 1 }, D.rivals.find(function (x) { return x.id === f.rid; })), 'sm') : UI.vnAv(f.nick)) + '<div class="grow"><b>' + esc(f.nick) + '</b><div class="sub">' + esc(f.text) + '</div></div></div><div style="margin:10px 0">' + list + '</div>' +
+      (f.mine ? '<div class="fmy" style="margin-bottom:12px"><b>' + esc(G.s.profile.nick) + '</b> ' + esc(f.mine.text) + (f.mine.back ? '<div class="fback"><b>' + esc(f.nick) + '</b> ' + esc(f.mine.back) + '</div>' : '<div class="tiny" style="margin-top:4px">아직 답이 없어요</div>') + '</div><button class="btn ghost" data-a="m">닫기</button>' :
+        '<div class="tinrow"><input class="tin" id="fcIn" maxlength="80" placeholder="댓글 달기…" autocomplete="off"><button class="btn sm" data-a="fcsend" data-id="' + f.id + '">게시</button></div><div class="tiny" style="margin:8px 2px 12px">남의 글에 좋은 댓글을 달면 그 글을 본 사람들이 내 계정으로 넘어오기도 해요.</div><button class="btn ghost" data-a="m">닫기</button>'));
+  });
+  UI.on('fcsend', function (d) {
+    const el = UI.$('#fcIn'), text = el ? el.value.trim() : ''; if (text.length < 2) { UI.toast('댓글을 써 주세요'); return; }
+    const r = G.feedComment(d.id, text); if (!r) return;
+    UI.closeModal(); IL.Sfx.play(r.tone === 'rude' ? 'bad' : 'pop');
+    UI.toast(r.tone === 'rude' ? '말이 좀 셌어요…' : r.gain > 0 ? '댓글을 보고 ' + r.gain + '명이 넘어왔어요' : '댓글을 남겼어요');
+    UI.afterAction();
+  });
+
+  /* ═════════ 크리에이터 스튜디오(예전 홈 대시보드) ═════════ */
+  UI.pages.studio = { title: '크리에이터 스튜디오', render: function () { return UI.studioHtml(); } };
+  UI.studioHtml = function () {
     const s = G.s, P = G.plat(), lv = G.level(), nx = G.nextLevel();
     const today = s.f - s.daily.f;
     const prog = nx ? Math.min(100, (s.f - lv.min) / (nx.min - lv.min) * 100) : 100;
@@ -293,7 +343,7 @@
     } else {
       h += '<div class="phead tw"><div class="banner"></div><div class="tav">' + UI.myAv('lg') + '</div><div class="pname">' + UI.myName() + '</div><div class="vm">@' + esc(s.profile.nick) + '</div>' + bio + '<div class="vm" style="margin-top:8px"><b class="ink">' + following + '</b> 팔로잉 &nbsp; <b class="ink">' + U.fmt(s.f) + '</b> ' + P.unit + ' &nbsp; 노출 <b class="ink">' + U.fmt(s.totalViews) + '</b></div>' + tags + '</div>';
     }
-    h += '<div class="btns" style="margin-bottom:12px"><button class="btn ghost sm" style="flex:1" data-a="open" data-p="stats">📊 성장 통계</button><button class="btn ghost sm" style="flex:1" data-a="open" data-p="ach">🏅 업적·칭호</button><button class="btn ghost sm" style="flex:1" data-a="editbio">프로필 편집</button></div>';
+    h += '<div class="btns" style="margin-bottom:12px"><button class="btn sm" style="flex:1" data-a="open" data-p="studio">스튜디오</button><button class="btn ghost sm" style="flex:1" data-a="open" data-p="stats">📊 성장 통계</button><button class="btn ghost sm" style="flex:1" data-a="open" data-p="ach">🏅 업적·칭호</button><button class="btn ghost sm" style="flex:1" data-a="editbio">프로필 편집</button></div>';
     h += '<div class="card"><div class="kv"><span>팬 애칭</span><b>' + (s.profile.fandom ? esc(s.profile.fandom) + ' <button class="chip" data-a="fanname">변경</button>' : s.peakF >= 10000 ? '<button class="chip pc" data-a="fanname">지어 주기</button>' : '<span class="sub">1만 명부터</span>') + '</b></div><div class="kv"><span>자산 등급</span><b>' + G.wealthTier() + ' · ' + U.won(G.wealth()) + '</b></div></div>';
     h += '<div class="sec-title">' + (s.plat === 'video' ? '동영상 ' : s.plat === 'text' ? '게시글 ' : '게시물 ') + s.hist.posts + '</div>';
     if (!s.posts.length) h += '<div class="card empty"><span class="big">📭</span>아직 게시물이 없어요.</div>';

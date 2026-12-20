@@ -1,10 +1,10 @@
 /* 서비스 워커 — 오프라인에서도 실행되도록 앱 셸을 캐시한다. 배포 시 CACHE 버전을 올리면 갱신된다. */
-const CACHE = 'influencer-life-v2.3.0';
+const CACHE = 'influencer-life-v3.0.0';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/config.js', 'js/main.js',
   'js/core/util.js', 'js/core/store.js', 'js/core/img.js', 'js/core/engine.js', 'js/core/services.js',
-  'js/data/base.js', 'js/data/contents.js', 'js/data/comments.js', 'js/data/events.js', 'js/data/world.js', 'js/data/live.js', 'js/data/meta.js', 'js/data/extra.js', 'js/core/extra.js', 'js/core/fun.js', 'js/ui/extra.js',
+  'js/data/base.js', 'js/data/contents.js', 'js/data/comments.js', 'js/data/events.js', 'js/data/world.js', 'js/data/live.js', 'js/data/meta.js', 'js/data/extra.js', 'js/core/extra.js', 'js/core/fun.js', 'js/core/world.js', 'js/ui/extra.js',
   'js/ui/icons.js', 'js/ui/core.js', 'js/ui/setup.js', 'js/ui/tabs.js', 'js/ui/pages.js', 'js/ui/live.js', 'js/ui/popups.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'
 ];
