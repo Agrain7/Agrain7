@@ -105,104 +105,41 @@
   };
 
   /* ═════════ 콘텐츠 제작 ═════════ */
-  UI.cs = { format: null, filter: 'rec' };
+  /* 콘텐츠 올리기 = 직접 쓰기. 글과 사진을 쓰고 소재만 고르면 된다. */
+  UI.cs = { format: null };
+  UI.draft = { text: '', img: null, free: true, topic: 'daily' };
   UI.tabs.create = function () {
-    const s = G.s, P = G.plat();
+    const s = G.s, P = G.plat(), d = UI.draft, plat = s.plat;
     if (!UI.cs.format || !P.formats.some(function (f) { return f.id === UI.cs.format; })) UI.cs.format = P.formats[0].id;
     const fmt = P.formats.find(function (f) { return f.id === UI.cs.format; });
     const fat = G.fatigue(), tb = G.timeBoost(), tr = G.trend();
-    let h = '<div class="topbar"><div class="brand"><i>✨</i>콘텐츠 만들기</div><span class="chip">' + G.timeLabel() + '</span></div>';
-    h += '<div class="chips" style="margin-bottom:10px">' + (tr ? '<span class="chip hot">' + tr.emoji + ' 트렌드: ' + tr.name + '</span>' : '') +
-      '<span class="chip ' + (tb > 1 ? 'good' : tb < 1 ? 'bad' : '') + '">' + (tb > 1.1 ? '🌆 황금 시간대' : tb > 1 ? '🍱 점심 시간대' : tb < 1 ? '🌃 새벽 (노출 ↓)' : '☀️ 보통 시간대') + '</span>' +
-      '<span class="chip ' + (fat < 1 ? 'bad' : '') + '">' + (fat < 1 ? '😵 너무 자주 올렸어요 (노출 ' + Math.round(fat * 100) + '%)' : '👌 업로드 여유 있음') + '</span></div>';
-    if (P.formats.length > 1) h += '<div class="seg" style="margin-bottom:6px">' + P.formats.map(function (f) { return '<button data-a="fmt" data-f="' + f.id + '" class="' + (f.id === fmt.id ? 'on' : '') + '">' + f.emoji + ' ' + f.name + '</button>'; }).join('') + '</div>';
-    h += '<div class="tiny" style="margin:0 2px 12px">' + fmt.emoji + ' ' + fmt.desc + ' · 제작 ' + fmt.h + '시간</div>';
-    h += '<div class="hscroll" style="margin-bottom:8px">' + [['rec', '추천순'], ['safe', '안전한'], ['hot', '화끈한'], ['fan', '소통']].map(function (x) { return '<button class="chip ' + (UI.cs.filter === x[0] ? 'pc' : '') + '" data-a="cfilter" data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
-
-    h += '<button class="tpl freew" data-a="freewrite"><span class="te">✍️</span><span class="grow"><span class="tt">직접 쓰기</span><span class="tiny" style="display:block">내 글과 내 사진으로, 템플릿 없이 올려요</span></span><span class="sub">›</span></button>';
-
-    let list = G.availableTemplates().filter(function (x) {
-      if (fmt.id === 'quote') return true;
-      return !x.tpl.quote || s.plat !== 'text' || fmt.id === 'post';
-    });
-    if (UI.cs.filter === 'safe') list = list.filter(function (x) { return x.tpl.risk <= 0.012 && x.tpl.arche !== 'sorry'; });
-    else if (UI.cs.filter === 'hot') list = list.filter(function (x) { return x.tpl.viral >= 0.12; });
-    else if (UI.cs.filter === 'fan') list = list.filter(function (x) { return x.tpl.arche === 'fan' || x.tpl.arche === 'emo'; });
-    list.sort(function (a, b) { return score(b) - score(a); });
-    function score(x) { return (x.lock ? -100 : 0) + (x.tpl.crisis && !x.lock ? 50 : 0) + x.fit * 3 + (x.trend ? 4 : 0); }
-    const LIMIT = 6, shown = UI.cs.all ? list : list.slice(0, LIMIT);
-    h += shown.map(function (x) {
-      const t = x.tpl, a = D.archetypes[t.arche];
-      return '<button class="tpl' + (x.lock ? ' locked' : '') + '" data-a="tpl" data-id="' + t.id + '"><span class="te">' + t.emoji + '</span><span class="grow"><span class="tt">' + esc(t.title) + '</span><span class="chips" style="margin-top:4px"><span class="chip">' + a.label + '</span>' +
-        (x.fit > 0 ? '<span class="chip good">내 분야</span>' : '') + (x.trend ? '<span class="chip hot">🔥 트렌드</span>' : '') + (t.cost ? '<span class="chip gold">' + U.won(t.cost) + '</span>' : '') + (x.lock ? '<span class="chip">🔒 ' + x.lock + '</span>' : '') + '</span></span><span class="sub">›</span></button>';
-    }).join('');
-    if (list.length > LIMIT) h += '<button class="btn ghost" data-a="tplmore">' + (UI.cs.all ? '접기' : '콘텐츠 ' + (list.length - LIMIT) + '개 더 보기') + '</button>';
+    const ph = plat === 'text' ? '지금 무슨 생각을 하고 있나요?' : plat === 'video' ? '영상 제목을 써 보세요' : '사진에 붙일 글을 써 보세요';
+    let h = '<div class="topbar"><div class="brand"><i>✍️</i>' + (plat === 'text' ? '글쓰기' : plat === 'video' ? '영상 올리기' : '새 게시물') + '</div><span class="chip">' + G.timeLabel() + '</span></div>';
+    if (P.formats.length > 1) h += '<div class="seg" style="margin-bottom:10px">' + P.formats.map(function (f) { return '<button data-a="fmt" data-f="' + f.id + '" class="' + (f.id === fmt.id ? 'on' : '') + '">' + f.name + '</button>'; }).join('') + '</div>';
+    h += '<div class="composer"><div class="row" style="align-items:flex-start">' + UI.myAv('sm') + '<textarea id="capIn" rows="5" maxlength="140" placeholder="' + ph + '">' + esc(d.text) + '</textarea></div>' +
+      (d.img ? '<div class="cphoto"><img src="' + d.img + '" alt=""><button data-a="draftclear" aria-label="사진 지우기">✕</button></div>' : '') +
+      '<div class="row between" style="margin-top:10px"><label class="btn line sm">' + (d.img ? '사진 바꾸기' : (plat === 'video' ? '썸네일 사진' : '사진 추가')) + '<input type="file" accept="image/*" data-file="postimg" hidden></label><span class="tiny">' + fmt.desc + ' · ' + fmt.h + '시간</span></div></div>';
+    const mine = function (t) { return t[3].indexOf(s.profile.cat) >= 0; }, hot = function (t) { return tr && tr.tags.indexOf(t[0]) >= 0; };
+    h += '<label class="selrow"><span>어떤 콘텐츠인가요?</span><select class="sel" data-ch="ftopic">' + D.freeTopics.map(function (t) { return '<option value="' + t[0] + '"' + (d.topic === t[0] ? ' selected' : '') + '>' + t[1] + ' ' + t[2] + (mine(t) ? ' · 내 분야' : '') + (hot(t) ? ' · 트렌드' : '') + '</option>'; }).join('') + '</select></label>';
+    const cur = D.freeTopics.find(function (t) { return t[0] === d.topic; }) || D.freeTopics[0];
+    h += '<div class="chips" style="margin-bottom:14px">' + (mine(cur) ? '<span class="chip good">내 분야 +25%</span>' : '') + (hot(cur) ? '<span class="chip hot">트렌드 ' + tr.name + '</span>' : tr ? '<span class="chip">지금 트렌드: ' + tr.emoji + ' ' + tr.name + '</span>' : '') +
+      '<span class="chip ' + (tb > 1 ? 'good' : tb < 1 ? 'bad' : '') + '">' + (tb > 1.1 ? '황금 시간대' : tb > 1 ? '점심 시간대' : tb < 1 ? '새벽 · 노출 ↓' : '보통 시간대') + '</span>' +
+      (fat < 1 ? '<span class="chip bad">너무 자주 올렸어요 · 노출 ' + Math.round(fat * 100) + '%</span>' : '') + (s.crisis ? '<span class="chip bad">논란 중 · 사과나 해명을 쓰면 입장문으로 읽혀요</span>' : '') + '</div>';
+    h += '<button class="btn" data-a="freego">올리기</button><p class="tiny center" style="margin-top:10px">쓴 말투와 내용에 따라 반응이 달라져요. 고른 소재와 글이 딴판이면 반응이 나빠집니다.</p>';
     return h;
   };
-  UI.on('tplmore', function () { UI.cs.all = !UI.cs.all; UI.refresh(); });
-  UI.on('fmt', function (d) { UI.cs.format = d.f; UI.refresh(); });
-  UI.on('cfilter', function (d) { UI.cs.filter = d.f; UI.cs.all = false; UI.refresh(); });
-
-  function lvl(v, steps) { let n = 1; steps.forEach(function (s) { if (v >= s) n++; }); return n; }
-  /* 내가 직접 쓰는 문구 + 내 사진 (템플릿 시트와 직접 쓰기 시트 공용) */
-  UI.draft = { text: '', img: null, free: false };
-  function draftBlock(free) {
-    const d = UI.draft, plat = G.s.plat;
-    const ph = free ? (plat === 'text' ? '지금 무슨 생각을 하고 있나요?' : plat === 'video' ? '영상 제목을 직접 써 보세요' : '사진에 붙일 글을 써 보세요') : (plat === 'video' ? '제목 직접 쓰기 (비우면 자동)' : plat === 'text' ? '글 직접 쓰기 (비우면 자동)' : '캡션 직접 쓰기 (비우면 자동)');
-    const openIt = free || d.text || d.img || UI.draftOpen;
-    return (free ? '<div class="optg"><b>내용</b>' : '<details class="fold-in"' + (openIt ? ' open' : '') + '><summary>내 글·내 사진으로 올리기 <span class="tiny">선택</span></summary>') + '<textarea class="tin" id="capIn" rows="' + (free ? 3 : 2) + '" maxlength="120" placeholder="' + ph + '" style="width:100%;resize:none;display:block">' + esc(d.text) + '</textarea>' +
-      '<div class="row" style="margin-top:8px">' + (d.img ? '<span class="pprev"><img src="' + d.img + '" alt=""></span>' : '') + '<label class="btn line sm">' + (d.img ? '사진 바꾸기' : (plat === 'video' ? '썸네일 사진 올리기' : '내 사진 올리기')) + '<input type="file" accept="image/*" data-file="postimg" hidden></label>' + (d.img ? '<button class="btn ghost sm" data-a="draftclear">지우기</button>' : '') + '</div>' +
-      '<div class="tiny" style="margin-top:6px">직접 쓴 글과 사진은 그대로 게시되고, 말투에 따라 반응이 달라져요. 사진은 이 기기에만 저장돼요.</div>' + (free ? '</div>' : '</details>');
-  }
-  function tplSheet(tpl, sel) {
-    const P = G.plat(), fmt = P.formats.find(function (f) { return f.id === UI.cs.format; });
-    let h;
-    if (!tpl) {
-      h = '<h3>직접 쓰기</h3><div class="chips" style="margin-bottom:12px"><span class="chip">' + fmt.emoji + ' ' + fmt.name + ' · ' + fmt.h + '시간</span><span class="chip pc">템플릿 없이 내 마음대로</span></div>' + draftBlock(true);
-    } else {
-      const a = D.archetypes[tpl.arche], fit = !tpl.cats ? 0 : tpl.cats.indexOf(G.s.profile.cat) >= 0 ? 1 : -1;
-      h = '<div class="row"><span class="te" style="width:56px;height:56px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:30px">' + tpl.emoji + '</span><div class="grow"><h3 style="margin:0">' + esc(tpl.title) + '</h3><div class="tiny">"' + esc(tpl.hook) + '"</div></div></div>' +
-        '<div class="chips" style="margin-top:10px"><span class="chip">' + a.label + '</span><span class="chip">' + fmt.emoji + ' ' + fmt.name + ' · ' + fmt.h + '시간</span>' + (fit > 0 ? '<span class="chip good">내 분야와 찰떡 (+25%)</span>' : fit < 0 ? '<span class="chip bad">분야와 안 맞음 (-15%)</span>' : '') + (G.matchTrend(tpl) ? '<span class="chip hot">🔥 트렌드 부합</span>' : '') + '</div>' +
-        '<div class="spec"><div>기본 노출' + UI.dots(lvl(tpl.reach, [0.85, 1.05, 1.25, 1.45])) + '</div><div>바이럴 확률' + UI.dots(lvl(tpl.viral, [0.04, 0.08, 0.12, 0.16])) + '</div><div>논란 위험' + UI.dots(lvl(tpl.risk + tpl.hate / 4, [0.015, 0.04, 0.08, 0.12]), true) + '</div></div>' + draftBlock(false);
-    }
-    if (!tpl) h += '<label class="selrow"><span>어떤 콘텐츠인가요?</span><select class="sel" data-ch="ftopic">' + D.freeTopics.map(function (t) { return '<option value="' + t[0] + '"' + (UI.draft.topic === t[0] ? ' selected' : '') + '>' + t[1] + ' ' + t[2] + '</option>'; }).join('') + '</select></label><div class="tiny" style="margin:-4px 2px 12px">고른 소재와 글 내용이 딴판이면 반응이 나빠져요.</div>';
-    if (tpl) P.opts.forEach(function (o) {
-      h += '<label class="selrow"><span>' + o.label + '</span><select class="sel" data-ch="copt" data-k="' + o.key + '">' + o.items.map(function (it) { return '<option value="' + it.id + '"' + (sel[o.key] === it.id ? ' selected' : '') + '>' + esc(it.name) + ' — ' + esc(it.hint) + '</option>'; }).join('') + '</select></label>';
-    });
-    const cost = tpl ? tpl.cost : 0;
-    if (cost) h += '<div class="kv"><span>제작비</span><b class="' + (G.s.money < cost ? 'neg' : '') + '">' + U.won(cost) + '</b></div>';
-    h += '<div class="btns" style="margin-top:12px"><button class="btn ghost" style="flex:0 0 90px" data-a="m" data-v="no">취소</button><button class="btn" data-a="' + (tpl ? 'm' : 'freego') + '" data-v="go"' + (cost && G.s.money < cost ? ' disabled' : '') + '>업로드</button></div>';
-    return h;
-  }
-  let curSel = null, curTpl = null;
   function keepDraft() { const el = UI.$('#capIn'); if (el) UI.draft.text = el.value; }
-  function resheet() { keepDraft(); const dt = UI.$('#modal details.fold-in'); UI.draftOpen = !!(dt && dt.open); const sh = UI.$('#modal .sheet'); if (!sh) return; const y = sh.scrollTop; sh.innerHTML = tplSheet(curTpl, curSel); sh.scrollTop = y; }
-  UI.resheet = resheet;
-  function openSheet(tpl) {
-    UI.draftOpen = false; curTpl = tpl; curSel = {}; UI.draft = { text: '', img: null, free: !tpl, topic: 'daily' };
-    G.plat().opts.forEach(function (o) { curSel[o.key] = (UI.cs.last && UI.cs.last[o.key]) || o.items[0].id; });
-    UI.modal(tplSheet(curTpl, curSel)).then(function (v) {
-      if (v !== 'go') return;
-      UI.cs.last = Object.assign({}, curSel);
-      UI.upload(tpl ? tpl.id : null, UI.cs.format, curSel, UI.draft);
-    });
-  }
-  UI.on('tpl', function (d) {
-    const x = G.availableTemplates().find(function (y) { return y.tpl.id === d.id; });
-    if (!x) return;
-    if (x.lock) { UI.toast('🔒 ' + x.lock + ' 올릴 수 있어요'); return; }
-    openSheet(x.tpl);
-  });
-  UI.on('freewrite', function () { openSheet(null); });
+  UI.resheet = function () { keepDraft(); UI.refresh(); };
+  UI.on('fmt', function (d) { keepDraft(); UI.cs.format = d.f; UI.refresh(); });
+  UI.on('ftopic', function (d) { keepDraft(); UI.draft.topic = d.v; UI.refresh(); });
+  UI.on('draftclear', function () { UI.draft.img = null; UI.resheet(); });
   UI.on('freego', function () {
     keepDraft();
-    if (UI.draft.text.trim().length < 2) { UI.toast('내용을 두 글자 이상 써 주세요'); return; }
-    UI.closeModal('go');
+    if (UI.draft.text.trim().length < 2) { UI.toast('내용을 두 글자 이상 써 주세요'); const el = UI.$('#capIn'); if (el) el.focus(); return; }
+    const d = UI.draft; UI.draft = { text: '', img: null, free: true, topic: d.topic };
+    UI.upload(null, UI.cs.format, {}, d);
   });
-  UI.on('m', (function (prev) { return function (d, el, ev) { keepDraft(); prev(d, el, ev); }; })(UI.acts.m));
-  UI.on('copt', function (d) { if (!curSel) return; curSel[d.k] = d.v; if (!d.sel) resheet(); });
-  UI.on('ftopic', function (d) { UI.draft.topic = d.v; });
-  UI.on('draftclear', function () { UI.draft.img = null; resheet(); });
+  UI.on('tab', (function (prev) { return function (d, el, ev) { keepDraft(); prev(d, el, ev); }; })(UI.acts.tab));
 
   /* 업로드 → 결과 연출 */
   UI.upload = function (tplId, format, opts, draft) {
