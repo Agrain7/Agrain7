@@ -6,7 +6,7 @@
   /* ───────── platformTypes ───────── */
   D.platforms = {
     video: {
-      id: 'video', name: '비비드', en: 'VIVID', emoji: '🎬', unit: '구독자', color: '#f04452',
+      id: 'video', name: '비비드', en: 'VIVID', emoji: '🎬', unit: '구독자', color: '#ff0033',
       tagline: '영상으로 세상을 사로잡는 곳',
       desc: '영상 하나에 공이 많이 들지만, 한번 터지면 오래오래 조회수가 쌓여요. 조회수가 곧 수익!',
       traits: ['제작 6시간', '롱런하는 조회수', '영상 광고 수익'],
@@ -48,7 +48,7 @@
       fatigueFree: 3, tailShare: 0.25, tailHours: 36, revPerView: 0, revMinF: 0, offerMinF: 3000, payMult: 1.35
     },
     text: {
-      id: 'text', name: '수다', en: 'SUDA', emoji: '💬', unit: '팔로워', color: '#3182f6',
+      id: 'text', name: '수다', en: 'SUDA', emoji: '💬', unit: '팔로워', color: '#1d9bf0',
       tagline: '한 줄이면 충분해',
       desc: '글 하나 쓰는 데 1시간! 재게시와 인용을 타고 순식간에 퍼지지만, 말 한마디에 불타기도 쉬워요.',
       traits: ['작성 1시간', '재게시 연쇄 확산', '말실수 주의'],

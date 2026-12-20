@@ -165,7 +165,8 @@
         '<div class="chips" style="margin-top:10px"><span class="chip">' + a.label + '</span><span class="chip">' + fmt.emoji + ' ' + fmt.name + ' · ' + fmt.h + '시간</span>' + (fit > 0 ? '<span class="chip good">내 분야와 찰떡 (+25%)</span>' : fit < 0 ? '<span class="chip bad">분야와 안 맞음 (-15%)</span>' : '') + (G.matchTrend(tpl) ? '<span class="chip hot">🔥 트렌드 부합</span>' : '') + '</div>' +
         '<div class="spec"><div>기본 노출' + UI.dots(lvl(tpl.reach, [0.85, 1.05, 1.25, 1.45])) + '</div><div>바이럴 확률' + UI.dots(lvl(tpl.viral, [0.04, 0.08, 0.12, 0.16])) + '</div><div>논란 위험' + UI.dots(lvl(tpl.risk + tpl.hate / 4, [0.015, 0.04, 0.08, 0.12]), true) + '</div></div>' + draftBlock(false);
     }
-    P.opts.forEach(function (o) {
+    if (!tpl) h += '<label class="selrow"><span>어떤 콘텐츠인가요?</span><select class="sel" data-ch="ftopic">' + D.freeTopics.map(function (t) { return '<option value="' + t[0] + '"' + (UI.draft.topic === t[0] ? ' selected' : '') + '>' + t[1] + ' ' + t[2] + '</option>'; }).join('') + '</select></label><div class="tiny" style="margin:-4px 2px 12px">고른 소재와 글 내용이 딴판이면 반응이 나빠져요.</div>';
+    if (tpl) P.opts.forEach(function (o) {
       h += '<label class="selrow"><span>' + o.label + '</span><select class="sel" data-ch="copt" data-k="' + o.key + '">' + o.items.map(function (it) { return '<option value="' + it.id + '"' + (sel[o.key] === it.id ? ' selected' : '') + '>' + esc(it.name) + ' — ' + esc(it.hint) + '</option>'; }).join('') + '</select></label>';
     });
     const cost = tpl ? tpl.cost : 0;
@@ -178,7 +179,7 @@
   function resheet() { keepDraft(); const dt = UI.$('#modal details.fold-in'); UI.draftOpen = !!(dt && dt.open); const sh = UI.$('#modal .sheet'); if (!sh) return; const y = sh.scrollTop; sh.innerHTML = tplSheet(curTpl, curSel); sh.scrollTop = y; }
   UI.resheet = resheet;
   function openSheet(tpl) {
-    UI.draftOpen = false; curTpl = tpl; curSel = {}; UI.draft = { text: '', img: null, free: !tpl };
+    UI.draftOpen = false; curTpl = tpl; curSel = {}; UI.draft = { text: '', img: null, free: !tpl, topic: 'daily' };
     G.plat().opts.forEach(function (o) { curSel[o.key] = (UI.cs.last && UI.cs.last[o.key]) || o.items[0].id; });
     UI.modal(tplSheet(curTpl, curSel)).then(function (v) {
       if (v !== 'go') return;
@@ -200,6 +201,7 @@
   });
   UI.on('m', (function (prev) { return function (d, el, ev) { keepDraft(); prev(d, el, ev); }; })(UI.acts.m));
   UI.on('copt', function (d) { if (!curSel) return; curSel[d.k] = d.v; if (!d.sel) resheet(); });
+  UI.on('ftopic', function (d) { UI.draft.topic = d.v; });
   UI.on('draftclear', function () { UI.draft.img = null; resheet(); });
 
   /* 업로드 → 결과 연출 */
@@ -208,7 +210,7 @@
     const text = (draft.text || '').trim();
     const go = function () {
       const f0 = G.s.f;
-      const res = draft.free ? G.freePost(text, format, opts, !!draft.img) : G.createPost(tplId, format, opts, null, { caption: text || null, hasImg: !!draft.img });
+      const res = draft.free ? G.freePost(text, format, {}, !!draft.img, draft.topic) : G.createPost(tplId, format, opts, null, { caption: text || null, hasImg: !!draft.img });
       if (res.error) { UI.toast(res.error); return; }
       if (draft.img) { IL.Img.put(res.post.id, draft.img); IL.Img.prune(G.s.posts.map(function (p) { return p.id; })); }
       UI.showResult(res.post, f0, { label: '업로드 중…', read: res.read });
@@ -256,7 +258,8 @@
       if (post.rev) chips.push('<span class="chip gold">💰 수익 +' + U.won(post.rev) + '</span>');
       if (o.pay) chips.push('<span class="chip gold">💼 광고료 +' + U.won(o.pay) + '</span>');
       (post.used || []).forEach(function (u) { chips.push('<span class="chip gold">⚡ ' + u + '</span>'); });
-      if (o.read) chips.push('<span class="chip">' + G.toneLabel(o.read.tone) + ' 말투 · ' + o.read.arche + ' 콘텐츠로 읽힘</span>');
+      if (o.read) chips.push('<span class="chip">' + G.toneLabel(o.read.tone) + ' 말투 · ' + o.read.topic + ' · ' + o.read.arche + '</span>');
+      if (post.ci && post.ci.mis) chips.push('<span class="chip bad">소재와 글 내용이 딴판이에요</span>');
       if (post.img) chips.push('<span class="chip good">내 사진 +8%</span>');
       if (post.custom) chips.push('<span class="chip good">직접 쓴 글 +5%</span>');
       if (post.repeat) chips.push('<span class="chip bad">같은 소재 반복</span>');
@@ -300,14 +303,21 @@
     const s = G.s, P = G.plat(), lv = G.level(), cat = D.cats[s.profile.cat];
     const concept = D.concepts.find(function (c) { return c.id === s.profile.concept; });
     let h = '<div class="topbar"><div class="brand"><i>👤</i>내 프로필</div><button class="chip" data-a="open" data-p="settings">⚙️ 설정</button></div>';
-    h += '<div class="card center">' + UI.myAv('xl') + '<div class="bold" style="font-size:20px;margin-top:10px">' + UI.myName() + '</div>' +
-      (s.profile.title ? '<div style="margin-top:4px"><span class="chip gold">🏅 ' + esc(s.profile.title) + '</span></div>' : '') +
-      '<div class="sub" style="margin-top:6px">' + esc(s.profile.bio || '자기소개가 없어요') + '</div>' +
-      '<div class="chips" style="justify-content:center;margin-top:10px"><span class="chip pc">' + P.emoji + ' ' + P.name + '</span><span class="chip">' + cat[1] + ' ' + cat[0] + '</span><span class="chip">' + concept.emoji + ' ' + concept.name + '</span><span class="chip">' + lv.emoji + ' ' + lv.name + '</span></div>' +
-      '<div class="hero" style="box-shadow:none;margin:14px 0 0;padding:0;background:none"><div class="stats3"><div><b>' + U.fmt(s.f) + '</b><span>' + P.unit + '</span></div><div><b>' + U.fmt(s.totalViews) + '</b><span>누적 조회수</span></div><div><b>' + U.won(s.totalMoney) + '</b><span>누적 수익</span></div></div></div></div>';
+    /* 프로필 머리: 플랫폼마다 다른 구성 */
+    const titleChip = s.profile.title ? '<span class="chip gold">' + esc(s.profile.title) + '</span>' : '';
+    const tags = '<div class="chips" style="margin-top:10px">' + titleChip + '<span class="chip">' + cat[1] + ' ' + cat[0] + '</span><span class="chip">' + concept.emoji + ' ' + concept.name + '</span><span class="chip">' + lv.emoji + ' ' + lv.name + '</span></div>';
+    const bio = '<div class="pbio">' + esc(s.profile.bio || '자기소개가 없어요') + '</div>';
+    const following = 12 + s.profile.nick.length * 7;
+    if (s.plat === 'video') {
+      h += '<div class="phead ch"><div class="banner"></div><div class="row" style="align-items:flex-start;margin-top:12px">' + UI.myAv('lg') + '<div class="grow"><div class="pname">' + UI.myName() + '</div><div class="vm">@' + esc(s.profile.nick) + '</div><div class="vm">' + P.unit + ' ' + U.fmt(s.f) + '명 · 동영상 ' + s.hist.posts + '개</div></div></div>' + bio + tags + '<div class="ptabs"><span class="on">동영상</span><span>조회수 ' + U.fmt(s.totalViews) + '</span><span>수익 ' + U.won(s.totalMoney) + '</span></div></div>';
+    } else if (s.plat === 'photo') {
+      h += '<div class="phead ig"><div class="row">' + UI.myAv('xl') + '<div class="pnums"><div><b>' + s.hist.posts + '</b><span>게시물</span></div><div><b>' + U.fmt(s.f) + '</b><span>' + P.unit + '</span></div><div><b>' + following + '</b><span>팔로잉</span></div></div></div><div class="pname" style="margin-top:10px">' + UI.myName() + '</div>' + bio + tags + '</div>';
+    } else {
+      h += '<div class="phead tw"><div class="banner"></div><div class="tav">' + UI.myAv('lg') + '</div><div class="pname">' + UI.myName() + '</div><div class="vm">@' + esc(s.profile.nick) + '</div>' + bio + '<div class="vm" style="margin-top:8px"><b class="ink">' + following + '</b> 팔로잉 &nbsp; <b class="ink">' + U.fmt(s.f) + '</b> ' + P.unit + ' &nbsp; 노출 <b class="ink">' + U.fmt(s.totalViews) + '</b></div>' + tags + '</div>';
+    }
     h += '<div class="btns" style="margin-bottom:12px"><button class="btn ghost sm" style="flex:1" data-a="open" data-p="stats">📊 성장 통계</button><button class="btn ghost sm" style="flex:1" data-a="open" data-p="ach">🏅 업적·칭호</button><button class="btn ghost sm" style="flex:1" data-a="editbio">프로필 편집</button></div>';
     h += '<div class="card"><div class="kv"><span>팬 애칭</span><b>' + (s.profile.fandom ? esc(s.profile.fandom) + ' <button class="chip" data-a="fanname">변경</button>' : s.peakF >= 10000 ? '<button class="chip pc" data-a="fanname">지어 주기</button>' : '<span class="sub">1만 명부터</span>') + '</b></div><div class="kv"><span>자산 등급</span><b>' + G.wealthTier() + ' · ' + U.won(G.wealth()) + '</b></div></div>';
-    h += '<div class="sec-title">게시물 ' + s.hist.posts + '</div>';
+    h += '<div class="sec-title">' + (s.plat === 'video' ? '동영상 ' : s.plat === 'text' ? '게시글 ' : '게시물 ') + s.hist.posts + '</div>';
     if (!s.posts.length) h += '<div class="card empty"><span class="big">📭</span>아직 게시물이 없어요.</div>';
     else if (s.plat === 'photo') h += '<div class="grid3">' + s.posts.map(function (p) { return '<button data-a="open" data-p="post" data-id="' + p.id + '" style="background:' + UI.grad(p.id) + (p.deleted ? ';opacity:.4' : '') + '">' + (UI.pimg(p) || p.emoji) + '<small>' + (p.viral ? '🔥 ' : '') + '♥ ' + U.fmt(p.likes) + '</small></button>'; }).join('') + '</div>';
     else h += s.posts.map(function (p) { return UI.postCard(p, 'mini'); }).join('');

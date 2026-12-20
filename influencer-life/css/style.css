@@ -554,3 +554,108 @@ details.fold-in[open] { padding-bottom: 12px; }
 details.fold-in .tin { background: #fff; }
 .page-body > details.fold-in { background: #fff; }
 .spec { margin: 12px 0 4px; }
+
+/* ═════════ v1.4 플랫폼별 화면 ═════════ */
+svg.ic { width: 22px; height: 22px; display: inline-block; vertical-align: middle; flex: 0 0 auto; }
+.vm { display: block; font-size: 12.5px; color: var(--sub); line-height: 1.45; }
+.vt { display: block; font-weight: 600; font-size: 14.5px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.vt.big { font-size: 16px; font-weight: 700; }
+.vtag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: #fff3e0; color: #e8590c; margin-right: 4px; }
+.vtag.ad { background: #eef1f4; color: #4e5968; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: #f2f2f2; font-size: 13px; font-weight: 600; }
+.pill svg.ic { width: 18px; height: 18px; }
+.pill.dark { background: var(--ink); color: #fff; }
+.deleted { opacity: .45; }
+.thumb .em { font-size: inherit; }
+.ink { color: var(--ink); }
+
+/* 공통: 플랫폼 화면은 흰 바탕 */
+body[data-plat] { --bg: #fff; --soft: #f5f6f7; }
+body[data-plat] #screen > .card, body[data-plat] .page-body > .card, body[data-plat] .hero, body[data-plat] .trend, body[data-plat] .offer, body[data-plat] .item, body[data-plat] .tpl, body[data-plat] .notif, body[data-plat] .cpost, body[data-plat] .rival, body[data-plat] .ach, body[data-plat] .dmrow, body[data-plat] .quick button, body[data-plat] .sec-title.foldable, body[data-plat] .numgrid div, body[data-plat] .statrow div, body[data-plat] .rprev, body[data-plat] .plat-card, body[data-plat] .opt, body[data-plat] .pick-grid button { border: 1px solid var(--line); }
+body[data-plat] .sticky-b { background: linear-gradient(rgba(255, 255, 255, 0), #fff 30%); }
+body[data-plat] .bub.them { background: var(--soft); }
+body[data-plat] #screen > .chips .chip, body[data-plat] .topbar .chip, body[data-plat] .hscroll .chip { background: var(--soft); }
+.phead { margin-bottom: 12px; }
+.phead .pname { font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+.phead .pbio { font-size: 14px; margin-top: 6px; white-space: pre-line; }
+.phead .banner { height: 76px; background: var(--pc-soft); margin: 0 -16px; }
+
+/* ── 영상형 (비비드) ── */
+.vcard { display: block; width: 100%; text-align: left; margin: 0 0 14px; }
+.vcard .thumb, .vrow .thumb { display: flex; align-items: center; justify-content: center; position: relative; aspect-ratio: 16 / 9; border-radius: 12px; font-size: 56px; overflow: hidden; }
+.vcard .thumb { margin: 0 -16px; border-radius: 0; }
+.page-body .vcard .thumb { margin: -14px -16px 0; }
+.vinfo { display: flex; gap: 12px; padding: 12px 0 0; align-items: flex-start; }
+.vchan { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
+.vacts { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.vrow { display: flex; gap: 12px; width: 100%; text-align: left; margin-bottom: 12px; align-items: flex-start; }
+.vrow .thumb { flex: 0 0 148px; font-size: 32px; border-radius: 10px; }
+.thumb .dur { right: 6px; bottom: 6px; border-radius: 4px; font-size: 11px; padding: 1px 5px; background: rgba(0, 0, 0, .8); }
+.phead.ch .ptabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); margin: 14px -16px 0; padding: 0 16px; font-size: 13.5px; font-weight: 600; color: var(--sub); }
+.phead.ch .ptabs span { padding: 10px 0; }
+.phead.ch .ptabs .on { color: var(--ink); border-bottom: 2px solid var(--ink); }
+body[data-plat=video] .btn { border-radius: 999px; }
+body[data-plat=video] .btn.sm { border-radius: 999px; }
+body[data-plat=video] .brand i { border-radius: 8px; }
+body[data-plat=video] .cmt .who { font-weight: 500; font-size: 12.5px; color: var(--sub); }
+body[data-plat=video] .cmt .who::before { content: '@'; }
+body[data-plat=video] .cmt { border-bottom: 0; padding: 9px 0; }
+
+/* ── 사진형 (모먼) ── */
+.icard { display: block; width: 100%; text-align: left; margin: 0 0 14px; }
+.ihead { display: flex; align-items: center; gap: 10px; padding: 0 0 10px; font-size: 14px; }
+.ihead .imore { color: var(--ink); }
+.icard .thumb { margin: 0 -16px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; font-size: 84px; }
+.icard .thumb.sq { aspect-ratio: 1 / 1; } .icard .thumb.tall { aspect-ratio: 4 / 5; }
+.iacts { display: flex; gap: 16px; padding: 10px 0 6px; color: var(--ink); }
+.iacts svg.ic { width: 25px; height: 25px; }
+.ibody { font-size: 14px; }
+.icap { margin: 2px 0 4px; word-break: break-word; }
+.prow { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; margin-bottom: 10px; }
+.prow .mt { width: 64px; height: 64px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 30px; flex: 0 0 auto; position: relative; overflow: hidden; }
+.prow .mt img.ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.phead.ig .pnums { flex: 1; display: flex; justify-content: space-around; text-align: center; }
+.phead.ig .pnums b { display: block; font-size: 17px; font-weight: 700; }
+.phead.ig .pnums span { font-size: 13px; }
+.phead.ig .av.xl { width: 82px; height: 82px; font-size: 44px; }
+body[data-plat=photo] { --pc: #191f28; }
+body[data-plat=photo] .btn { border-radius: 8px; min-height: 44px; }
+body[data-plat=photo] .btn:not(.ghost):not(.line):not(.red) { background: #0095f6; }
+body[data-plat=photo] .chip.pc { background: #f2f2f2; color: var(--ink); }
+body[data-plat=photo] .gainbox { background: #191f28; }
+body[data-plat=photo] .brand { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 700; }
+body[data-plat=photo] .brand i { font-style: normal; background: none; font-size: 20px; width: auto; }
+body[data-plat=photo] .cmt { border-bottom: 0; padding: 8px 0; }
+body[data-plat=photo] .cmt > .grow { display: block; }
+body[data-plat=photo] .cmt .who { display: inline; margin-right: 6px; }
+body[data-plat=photo] .cmt .body { display: inline; }
+body[data-plat=photo] .cmt .acts { margin-top: 4px; }
+body[data-plat=photo] .grid3 { margin: 0 -16px; }
+body[data-plat=photo] .bar > i { background: #0095f6; }
+
+/* ── 글형 (수다) ── */
+.tcard { display: flex; gap: 10px; width: 100%; text-align: left; padding: 12px 16px; margin: 0 -16px; width: calc(100% + 32px); border-bottom: 1px solid var(--line); align-items: flex-start; }
+.tcard.full { display: block; padding: 4px 0 0; margin: 0; width: 100%; border-bottom: 0; }
+.tcard .thead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14.5px; }
+.tcard.full .thead { gap: 10px; margin-bottom: 10px; }
+.tcard .thead .vm { display: inline; }
+.ttxt { font-size: 15px; line-height: 1.5; margin: 2px 0 8px; white-space: pre-line; word-break: break-word; }
+.tcard.full .ttxt { font-size: 18px; margin: 4px 0 12px; }
+.tcard .quote { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 13.5px; color: var(--sub); margin-bottom: 8px; }
+.tacts { display: flex; justify-content: space-between; max-width: 320px; color: var(--sub); font-size: 12.5px; }
+.tacts span { display: inline-flex; align-items: center; gap: 5px; }
+.tacts svg.ic { width: 17px; height: 17px; }
+.tcard.full .tacts { max-width: none; padding: 10px 6px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.tcard.full .tacts svg.ic { width: 21px; height: 21px; }
+.tline { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tstats { display: flex; gap: 16px; padding: 10px 0; font-size: 13.5px; color: var(--sub); }
+.tstats b { color: var(--ink); }
+.phead.tw .tav { margin-top: -34px; }
+.phead.tw .tav .av { box-shadow: 0 0 0 4px #fff; }
+.phead.tw .pname { margin-top: 8px; }
+body[data-plat=text] .btn, body[data-plat=text] .btn.sm { border-radius: 999px; }
+body[data-plat=text] .btn:not(.ghost):not(.line):not(.red) { background: var(--ink); }
+body[data-plat=text] #tabbar .fab span.plus { background: var(--pc); border-radius: 999px; width: 40px; height: 40px; }
+body[data-plat=text] .cmt { padding: 12px 0; }
+body[data-plat=text] .gainbox { border-radius: 16px; }
+body[data-plat=text] .foldbody > .tcard:last-child { border-bottom: 0; }

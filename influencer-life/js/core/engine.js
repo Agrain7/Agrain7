@@ -165,6 +165,12 @@
     return w;
   }
   function commentText(p, ctx) {
+    /* 고른 선택지(제목 스타일·썸네일·말투 등)에 대한 반응 */
+    if (ctx.opts && !ctx.free && U.rnd() < 0.16) {
+      const ids = Object.keys(ctx.opts).map(function (k) { return ctx.opts[k]; }).filter(function (id) { return D.cmtOpt[id] && D.cmtOpt[id][p.tone === 'n' ? 'n' : 'p']; });
+      if (ids.length && p.tone !== 'x') { const ln = freshLine(D.cmtOpt[U.pick(ids)][p.tone === 'n' ? 'n' : 'p']); if (ln) return G.fill(ln); }
+    }
+    if (ctx.ci && G.customComment) { const own = G.customComment(p, ctx); if (own) return own; }
     const rival = (pickRival() || D.rivals[0]).name;
     let pool = null; const r = U.rnd();
     if (p.tone === 'n') {
@@ -202,7 +208,7 @@
     const tpl = post.tplData || {};
     return Object.assign({
       tags: post.tags || [], hate: post.hateP || 0.05, viral: !!post.viral, ad: !!post.ad, views: post.views,
-      cap: post.custom ? post.title : null, img: post.img,
+      cap: post.custom ? post.title : null, img: post.img, ci: post.ci || null, free: post.free, opts: post.ad ? null : post.opts,
       adOver: post.ad && S.adFatigue >= 3, flop: post.grade === 'flop', repeat: post.repeat, aggro: post.aggro, reversal: S.flags.reversalGlow > S.t
     }, extra || {});
   }
@@ -306,6 +312,9 @@
     else if (capTone === 'wit') oViral *= 1.12;
     else if (capTone === 'kind') oFx.like = (oFx.like || 0) + 0.5;
     const careR = 1 + (extra.caption ? 0.05 : 0) + (extra.hasImg ? 0.08 : 0);
+    /* 고른 소재와 직접 쓴 글이 딴판이면 반응이 나빠진다 */
+    const mis = extra.caption && !isAd ? (extra.mis != null ? extra.mis : (G.topicMismatch ? G.topicMismatch(extra.caption, tpl.tags) : false)) : false;
+    if (mis) { oReach *= 0.7; oHate *= 2.2; oConv *= 0.7; oFx.like = (oFx.like || 0) - 1; oFx.trust = (oFx.trust || 0) - 0.5; }
 
     /* 분야 적합도, 트렌드, 피로도, 반복 */
     const fit = !tpl.cats ? 1 : tpl.cats.indexOf(S.profile.cat) >= 0 ? 1.25 : 0.85;
@@ -370,7 +379,7 @@
     if (chosen.title === 'aggro') title = tpl.hook + ' ' + U.pick(D.aggroDeco);
     if (tpl.quote || fmt.id === 'quote') { post.quoteOf = U.pick(D.quoteTargets); }
     if (adCtx) title = adCtx.title;
-    if (extra.caption && !isAd) title = extra.caption;
+    if (extra.caption && !isAd) { title = extra.caption; if (G.readText) { post.ci = G.readText(extra.caption); post.ci.mis = !!mis; post.ci.label = extra.topicLabel || tpl.title; } post.free = !!(adCtx && !isAd); }
     post.title = title;
 
     const tailShare = P.tailShare * (viral ? 0.7 : 1);

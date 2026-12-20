@@ -241,17 +241,26 @@
     D.topicWords.forEach(function (row) { const n = row[2].reduce(function (c, w) { return c + (t.indexOf(w) >= 0 ? 1 : 0); }, 0); if (n > bs) { bs = n; best = row; } });
     return best;
   };
-  G.freePost = function (text, formatId, opts, hasImg) {
-    const s = G.s, tone = G.readTone(text), topic = G.readTopic(text);
-    let arche = tone === 'rude' ? 'spicy' : tone === 'wit' ? 'humor' : tone === 'kind' ? 'emo' : tone === 'firm' ? 'drama' : tone === 'sorry' ? (s.crisis ? 'sorry' : 'emo') : (topic && topic[0] === 'info' ? 'info' : topic && topic[0] === 'humor' ? 'humor' : 'safe');
+  /* 직접 쓴 글의 소재가 고른 소재와 분명히 다를 때만 true */
+  G.topicMismatch = function (text, tags) {
+    const det = G.readTopic(text); if (!det) return false;
+    const S = D.subjectTopics, chosen = (tags || []).filter(function (t) { return S.indexOf(t) >= 0; });
+    return S.indexOf(det[0]) >= 0 && chosen.length > 0 && chosen.indexOf(det[0]) < 0;
+  };
+  G.freePost = function (text, formatId, opts, hasImg, topicId) {
+    const s = G.s, tone = G.readTone(text);
+    const ft = D.freeTopics.find(function (x) { return x[0] === topicId; }) || D.freeTopics[0];
+    const topic = [ft[0], ft[1], [], ft[3]];
+    const ci = G.readText(text);
+    let arche = tone === 'rude' ? 'spicy' : ci.intent === 'rant' ? 'drama' : ci.intent === 'sad' ? 'emo' : ci.intent === 'question' ? 'fan' : tone === 'wit' ? 'humor' : tone === 'sorry' ? (s.crisis ? 'sorry' : 'emo') : tone === 'kind' || ci.intent === 'brag' ? 'emo' : (topic && topic[0] === 'info' ? 'info' : topic && topic[0] === 'humor' ? 'humor' : 'safe');
     if (/\?\s*$/.test(text.trim()) && arche === 'safe') arche = 'fan';
-    const tags = [topic ? topic[0] : 'daily']; if (arche === 'spicy') tags.push('spicy'); if (arche === 'fan') tags.push('qna'); if (arche === 'sorry') tags.push('apology');
+    const tags = [topic[0]]; if (arche === 'spicy') tags.push('spicy'); if (arche === 'fan') tags.push('qna'); if (arche === 'sorry') tags.push('apology');
     const tpl = Object.assign({}, D.archetypes[arche], {
       id: 'free_' + arche + '_' + tags[0], emoji: topic ? topic[1] : '✍️', title: text, hook: text, arche: arche,
       cats: topic ? topic[3].concat(['daily']) : null, tags: tags, minF: 0, cost: 0, fx: Object.assign({}, D.archetypes[arche].fx)
     });
-    const res = G.createPost(null, formatId, opts, { tpl: tpl, title: text, reach: 1 }, { caption: text, hasImg: hasImg });
-    if (res.post) { res.post.free = true; res.read = { tone: tone, topic: topic ? topic[0] : null, arche: D.archetypes[arche].label }; G.save(); }
+    const res = G.createPost(null, formatId, opts, { tpl: tpl, title: text, reach: 1 }, { caption: text, hasImg: hasImg, mis: G.topicMismatch(text, [ft[0]]), topicLabel: ft[2] });
+    if (res.post) { res.post.free = true; res.read = { tone: tone, topic: ft[2], arche: D.archetypes[arche].label }; G.save(); }
     return res;
   };
   const reset0 = G.reset;
@@ -288,5 +297,68 @@
     res.reply = G.fill(U.pick(D.rivalReplies[act === 'collab' ? (res.ok ? 'yes' : 'no') : act]));
     G.save();
     return res;
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* 직접 쓴 글 읽기: 의도·핵심 단어를 뽑아, 그 글에 어울리는 댓글만 달리게 한다 */
+(function (g) {
+  const IL = g.IL, D = IL.D, U = IL.U, G = IL.G;
+  const JOSA = ['에서', '으로', '이랑', '한테', '까지', '부터', '에게', '은', '는', '을', '를', '에', '도', '만', '의', '랑'];
+  const VERBISH = /(다|요|음|함|네|지|까|어|아|고|서|면|데|었|았|했|게|죠|니|며|든|라|자|줘|봐|임|듯|은|는|을|한|할|하|된|될|던|인|져|해|러|려|ㅁ)$/;
+  G.readText = function (text) {
+    const t = String(text || ''), low = t.toLowerCase();
+    const hit = function (k) { return D.intentWords[k].reduce(function (n, w) { return n + (low.indexOf(w) >= 0 ? 1 : 0); }, 0); };
+    const tone = G.readTone(t), topic = G.readTopic(t);
+    const sc = { question: hit('question') + (/\?\s*$/.test(t.trim()) ? 2 : 0), sad: hit('sad'), brag: hit('brag'), rant: hit('rant') };
+    let intent = 'plain', bs = 0;
+    Object.keys(sc).forEach(function (k) { if (sc[k] > bs) { bs = sc[k]; intent = k; } });
+    if (tone === 'rude') intent = 'rude';
+    else if (bs === 0 && tone === 'wit') intent = 'joke';
+    /* 핵심 단어: 조사만 떼고, 동사·부사처럼 보이는 건 버린다 */
+    const kws = [];
+    t.split(/[\s,.!?~…"'()\[\]:;\/]+/).forEach(function (w) {
+      if (!/^[가-힣A-Za-z0-9]+$/.test(w)) return;
+      for (let i = 0; i < JOSA.length; i++) { const j = JOSA[i]; if (w.length - j.length >= 2 && w.slice(-j.length) === j) { w = w.slice(0, -j.length); break; } }
+      if (w.length >= 4 && w.slice(-1) === '가') w = w.slice(0, -1); /* 고양이가 → 고양이 */
+      if (w.length < 2 || w.length > 7 || D.kwStop.indexOf(w) >= 0 || VERBISH.test(w) || kws.indexOf(w) >= 0) return;
+      kws.push(w);
+    });
+    /* 소재 사전에 걸린 단어를 앞으로 */
+    if (topic) kws.sort(function (a, b) { const f = function (w) { return topic[2].some(function (x) { return w.indexOf(x) >= 0; }) ? 0 : 1; }; return f(a) - f(b); });
+    return { intent: intent, tone: tone, topic: topic ? topic[0] : null, kw: kws.slice(0, 3) };
+  };
+  function fresh(pool) {
+    const s = G.s, cand = pool.filter(function (x) { return s.usedCmt.indexOf(x) < 0; });
+    const line = U.pick(cand.length ? cand : pool);
+    s.usedCmt.push(line); if (s.usedCmt.length > 140) s.usedCmt.splice(0, s.usedCmt.length - 140);
+    return line;
+  }
+  G.customComment = function (p, ctx) {
+    const ci = ctx.ci, C = D.cmtCustom, safe = D.safePersonas.indexOf(p.id) >= 0, r = U.rnd();
+    const s = G.s, kw = ci.kw.length ? U.pick(ci.kw) : null;
+    const done = function (line) { return G.fill(line, { kw: kw || '', cap: ctx.cap ? (ctx.cap.length > 16 ? ctx.cap.slice(0, 16) + '…' : ctx.cap) : '', rival: '' }); };
+    if (ci.mis && U.rnd() < (p.tone === 'p' ? 0.3 : 0.55)) return G.fill(fresh(D.cmtMismatch), { topic: ci.label || '' });
+    /* 바이럴·논란 같은 상황 댓글은 기존 로직에 가끔 맡긴다 */
+    if ((ctx.viral || (s.crisis && s.crisis.heat > 20)) && U.rnd() < 0.22) return null;
+    if (p.tone === 'n') {
+      if (ci.intent === 'rude' && r < 0.55) return done(fresh(C.rudeNeg));
+      if (kw && r < 0.3) return done(fresh(C.kw.n));
+      if (safe && r < 0.65 && p.id !== 'grammar') return done(fresh(D.cmtPersona[p.id]));
+      return done(fresh(C.neutral.n));
+    }
+    if (ci.intent === 'rude') return done(fresh(r < 0.6 ? C.rudePos : C.neutral.x));
+    const soft = ci.intent === 'sad';
+    if (ci.intent !== 'plain' && r < 0.5) {
+      if (ci.intent === 'question' && ci.topic === 'food' && U.rnd() < 0.7) return done(fresh(C.questionFood));
+      return done(fresh(C[ci.intent]));
+    }
+    if (kw && r < 0.68) return done(fresh(soft ? C.kw.soft : C.kw.p));
+    if (ctx.cap && ctx.cap.length >= 4 && r < 0.77) return done(fresh(soft ? D.cmtQuote.filter(function (x) { return x.indexOf('ㅋ') < 0 && x.indexOf('명언') < 0; }) : D.cmtQuote));
+    if (ctx.img && r < 0.84) return done(fresh(D.cmtPhoto));
+    /* 템플릿을 고르고 문구만 바꾼 경우엔 템플릿 소재 댓글도 조금 섞는다 */
+    if (!ctx.free && ctx.tags.length && r < 0.92 && D.cmtTag[ctx.tags[0]]) return done(fresh(D.cmtTag[ctx.tags[0]]));
+    if (safe && p.tone === 'p' && ci.intent !== 'sad' && U.rnd() < 0.5) return done(fresh(D.cmtPersona[p.id]));
+    if (soft) return done(fresh(C.sad));
+    return done(fresh(C.neutral[p.tone === 'x' ? 'x' : 'p']));
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
