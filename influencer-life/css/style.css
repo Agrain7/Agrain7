@@ -667,3 +667,10 @@ body[data-plat=text] .foldbody > .tcard:last-child { border-bottom: 0; }
 .cphoto { position: relative; margin-top: 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
 .cphoto img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
 .cphoto button { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; background: rgba(0, 0, 0, .65); color: #fff; font-size: 14px; }
+
+/* ═════════ v1.7 실시간 반응 ═════════ */
+.vtag.rolling { background: #ffe9ec; color: var(--red); }
+.rollbar { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+.dotlive { width: 10px; height: 10px; border-radius: 50%; background: var(--red); flex: 0 0 auto; animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.cmt.new { animation: fade .6s; }

@@ -13,6 +13,8 @@
       if (sc[k] > bs) { bs = sc[k]; best = k; }
     });
     if (sc.rude > 0 && sc.rude >= sc.kind) return 'rude';
+    /* "죄송하지만 어렵습니다"는 사과가 아니라 정중한 거절이다 */
+    if (sc.firm > 0 && sc.sorry > 0) return 'firm';
     return best;
   };
   G.toneLabel = function (k) { return { rude: '거친 말', sorry: '사과', firm: '단호함', kind: '다정함', wit: '재치', plain: '담백함' }[k]; };
@@ -44,7 +46,7 @@
   G.spawnDM = function () {
     const s = S();
     const cand = D.dms.filter(function (d) { return s.f >= D.dmTypes[d[0]].minF && !s.dms.some(function (x) { return x.text === G.fill(d[1]); }); });
-    const d = U.wpick(cand, function (x) { const T = D.dmTypes[x[0]]; let w = T.w; if (x[0] === 'hater' || x[0] === 'creep') w *= 0.5 + s.stats.contro / 40 + (s.f > 50000 ? 0.6 : 0); if (x[0] === 'fan') w *= 0.5 + s.stats.loyal / 50; return w; });
+    const d = U.wpick(cand, function (x) { const T = D.dmTypes[x[0]]; let w = T.w; if (x[0] === 'hater' || x[0] === 'creep') w *= 0.5 + s.stats.contro / 40 + (s.f > 50000 ? 0.6 : 0); if (x[0] === 'fan') w *= 0.5 + s.stats.loyal / 50; if (x[0] === 'loan') w *= 0.6 + Math.min(3, s.f / 100000) + Math.min(2, s.money / 5e7); return w; });
     if (!d) return null;
     const dm = { id: U.id('d'), type: d[0], nick: dmNick(d[0]), text: G.fill(d[1]), t: s.t, read: false, reply: null };
     s.dms.unshift(dm); if (s.dms.length > 30) s.dms.length = 30;
@@ -58,13 +60,17 @@
     if (!dm || dm.reply || dm.ignored) return null;
     const T = D.dmTypes[dm.type];
     let read = null;
-    if (text) { read = G.readTone(text); tone = read === 'rude' ? 'R' : read === 'wit' ? 'W' : read === 'firm' ? 'F' : 'K'; }
+    if (text) {
+      read = G.readTone(text); tone = read === 'rude' ? 'R' : read === 'wit' ? 'W' : read === 'firm' ? 'F' : 'K';
+      /* 부탁·제안에 "미안"이라고만 답하면 거절로 본다 */
+      if (read === 'sorry' && ['loan', 'ask', 'biz', 'creep'].indexOf(dm.type) >= 0) tone = 'F';
+    }
     if (tone === 'I') { dm.ignored = true; G.fx(T.I.e); G.save(); return { ignored: true }; }
     const R = T[tone], mine = text || U.pick(D.dmCanned[tone]);
     const e = Object.assign({}, R.e), out = [];
     /* 사과로 읽힌 직접 입력은 악플러·기자에게 더 잘 통한다 */
     if (read === 'sorry' && (dm.type === 'hater' || dm.type === 'press')) e.trust = (e.trust || 0) + 1.5;
-    if (e.moneyPct) { const loss = Math.round(Math.min(s.money, Math.max(50000, s.money * -e.moneyPct))); s.money -= loss; if (loss) out.push({ label: '사기 피해', v: -loss, won: 1, bad: true }); delete e.moneyPct; }
+    if (e.moneyPct) { const loss = Math.round(Math.min(s.money, Math.max(50000, s.money * -e.moneyPct))); s.money -= loss; if (loss) out.push({ label: R.loan ? '빌려준 돈' : '사기 피해', v: -loss, won: 1, bad: true }); delete e.moneyPct; }
     if (e.money) { const pay = Math.min(s.money, -e.money); s.money -= pay; if (pay) out.push({ label: '지출', v: -pay, won: 1, bad: true }); delete e.money; }
     Object.keys(e).forEach(function (k) { out.push({ label: G.STAT_NAMES[k], v: e[k], bad: k === 'contro' ? e[k] > 0 : e[k] < 0 }); });
     G.fx(e);
@@ -365,5 +371,34 @@
     if (safe && p.tone === 'p' && ci.intent !== 'sad' && U.rnd() < 0.5) return done(fresh(D.cmtPersona[p.id]));
     if (soft) return done(fresh(C.sad));
     return done(fresh(C.neutral[p.tone === 'x' ? 'x' : 'p']));
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* 장비 수준과 계정 규모를 비교해 긁는(또는 알아봐 주는) 댓글을 고른다 */
+(function (g) {
+  const IL = g.IL, D = IL.D, U = IL.U, G = IL.G;
+  const tier = function (ids) { let t = 0; ids.forEach(function (id, i) { if (G.hasItem(id)) t = i + 1; }); return t; };
+  G.gearState = function () {
+    const s = G.s, f = s.f, need = f < 300 ? 0 : f < 20000 ? 1 : f < 300000 ? 2 : 3;
+    return {
+      need: need,
+      cam: tier(['cam1', 'cam2', 'cam3']), bg: tier(['bg1', 'bg2']), edit: tier(['edit1', 'edit2']) + (s.life.staff.editor ? 2 : 0), house: s.life.house,
+      live: tier(['live1', 'live2', 'live3'])
+    };
+  };
+  G.gearLine = function (p) {
+    const s = G.s; if (s.plat === 'text' || p.tone === undefined) return null;
+    const gs = G.gearState(), lack = [], have = [];
+    [['cam', 3], ['bg', 2], ['edit', 2], ['house', 4]].forEach(function (x) {
+      const k = x[0], want = Math.min(x[1], k === 'house' ? gs.need : gs.need);
+      if (gs[k] < want) lack.push([k, want - gs[k]]); else if (gs[k] >= 1 && gs[k] >= want) have.push(k);
+    });
+    if (p.tone !== 'p' && lack.length) {
+      const pick = U.wpick(lack, function (x) { return x[1]; });
+      /* 부족할수록 자주 */
+      if (U.rnd() < 0.1 + pick[1] * 0.12) return U.pick(D.cmtGear[pick[0]].bad);
+    }
+    if (p.tone === 'p' && have.length && U.rnd() < 0.08) return U.pick(D.cmtGear[U.pick(have)].good);
+    return null;
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

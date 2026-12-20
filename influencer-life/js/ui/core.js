@@ -233,7 +233,7 @@
     const open = full ? '' : ' data-a="open" data-p="post" data-id="' + p.id + '"', tag = full ? 'div' : 'button';
     const cls = (p.deleted ? ' deleted' : ''), pic = UI.pimg(p);
     const vtag = p.viral ? '<span class="vtag">' + p.viral.emoji + ' ' + p.viral.name + '</span>' : '';
-    const adtag = p.ad ? '<span class="vtag ad">광고</span>' : '';
+    const adtag = (p.ad ? '<span class="vtag ad">광고</span>' : '') + (p.roll ? '<span class="vtag rolling">반응 중</span>' : '');
 
     if (plat === 'video') {
       const thumb = '<span class="thumb' + (pic ? ' has-img' : '') + '" style="background:' + UI.grad(p.id) + '">' + (pic || '<span class="em">' + p.emoji + '</span>') + '<span class="dur">' + dur(p) + '</span></span>';

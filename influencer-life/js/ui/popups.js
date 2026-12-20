@@ -37,6 +37,15 @@
       IL.Sfx.play('up');
       return UI.alert({ icon: '🔓', title: '새 기능 해금!', html: unlockHtml(unl) });
     }
+    if (p.kind === 'viral') {
+      const post = G.post(p.id); if (!post || !post.viral) return;
+      const v = post.viral;
+      UI.flash(); IL.Sfx.play(v.neg ? 'bad' : 'viral'); IL.Sfx.vibe([60, 40, 120]);
+      if (!v.neg) UI.confetti(['🔥', '🚀', '✨'], 14 + v.tier * 6);
+      return UI.modal('<div class="viralbox' + (v.neg ? ' neg' : '') + '" style="margin:0 0 14px"><div class="k">' + (v.tier >= 3 ? '실시간 인기 게시물 진입!' : '속보! 게시물이 바이럴을 탔습니다!') + '</div><h3 style="color:#fff">' + v.emoji + ' ' + esc(v.head) + '</h3><div style="font-size:14px;opacity:.95">' + esc(v.msg) + '</div><div class="chips" style="margin-top:10px"><span class="chip">' + esc(v.kind) + '</span><span class="chip">' + v.tier + '단계 · ' + v.name + '</span></div></div>' +
+        '<p class="desc">"' + esc(post.title) + '"\n지금 조회수 ' + U.fmt(post.views) + '회. 반응이 폭발적으로 늘고 있어요.</p><div class="btns"><button class="btn ghost" data-a="m" data-v="no">닫기</button><button class="btn" data-a="m" data-v="go">게시물 보기</button></div>', { center: true, dismiss: false })
+        .then(function (r) { if (r === 'go') UI.open('post', { id: post.id }); });
+    }
     if (p.kind === 'fanname') return UI.askFandom(true);
     if (p.kind === 'event') return eventPopup(p);
     if (p.kind === 'crisis') { if (G.s.crisis && !G.s.crisis.responded) { IL.Sfx.play('bad'); IL.Sfx.vibe([100, 60, 100]); return UI.showCrisis(); } return; }

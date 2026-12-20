@@ -28,6 +28,9 @@
     const boosts = Object.keys(s.boosts).filter(function (k) { return s.boosts[k] > 0; });
     if (boosts.length) h += '<div class="chips" style="margin-bottom:12px">' + boosts.map(function (k) { return '<span class="chip gold">⚡ ' + G.boostName(k) + ' ×' + s.boosts[k] + '</span>'; }).join('') + '</div>';
 
+    const rolling = s.posts.filter(function (p) { return p.roll; });
+    if (rolling.length) { const rp = rolling[0], pct = Math.round((1 - G.rollLeft(rp) / rp.roll.h) * 100);
+      h += '<button class="rollbar" data-a="open" data-p="post" data-id="' + rp.id + '"><span class="dotlive"></span><span class="grow"><b>반응이 들어오는 중</b><span class="tiny ell" style="display:block">' + esc(rp.title) + '</span><span class="bar" style="margin-top:6px;display:block"><i style="width:' + pct + '%"></i></span></span><span class="tiny">' + U.fmt(rp.views) + '회</span></button>'; }
     h += '<div class="btns" style="margin-bottom:12px"><button class="btn" data-a="tab" data-t="create">콘텐츠 올리기</button><button class="btn ghost" style="flex:0 0 124px;white-space:nowrap;padding:0 10px" data-a="timemenu">시간 보내기</button></div>';
 
     const q = function (page, e, name, badge, lock) { return '<button data-a="open" data-p="' + page + '" class="' + (lock ? 'locked' : '') + '"><span class="e">' + e + '</span>' + name + (badge ? '<span class="badge">' + badge + '</span>' : '') + '</button>'; };
@@ -155,58 +158,32 @@
     if (UI.needLicense()) UI.paywall().then(function (ok) { if (ok) go(); });
     else go();
   };
+  /* 업로드 직후 화면: 지금은 반응이 한두 개뿐이고, 이후 3시간 동안 알림으로 들어온다 */
   UI.showResult = function (post, f0, o) {
     o = o || {};
-    const P = G.plat(), s = G.s, plat = s.plat;
+    const P = G.plat(), plat = G.s.plat;
     const el = g.document.createElement('div'); el.className = 'result';
     el.innerHTML = '<div class="uploading"><div class="spinner"></div><b>' + esc(o.label || '업로드 중…') + '</b><span class="sub">' + esc(post.title) + '</span></div>';
     UI.$('#app').appendChild(el);
-    const mainLbl = plat === 'photo' ? '좋아요' : plat === 'text' ? '노출 수' : '조회수';
-    const mainVal = plat === 'photo' ? post.likes : post.views;
-    const subs = plat === 'video' ? [['좋아요', post.likes], ['댓글', post.comments], ['공유', post.shares]] : plat === 'photo' ? [['조회수', post.views], ['저장', post.saves], ['댓글', post.comments]] : [['좋아요', post.likes], ['재게시', post.shares], ['인용', post.quotes]];
-    const gradeMsg = { flop: ['🥲', '반응이 조용해요… 다음엔 더 잘될 거예요.'], ok: ['🙂', '무난한 반응이에요.'], hit: ['😆', '반응이 좋아요! 평소보다 훨씬 잘 나왔어요.'], viral: ['🤩', '바이럴을 탔어요!'] }[post.grade];
-    setTimeout(async function () {
+    setTimeout(function () {
       if (!el.isConnected) return;
-      el.innerHTML = '<div class="center"><span class="chip pc">' + (o.done || '게시물 업로드 완료!') + '</span></div>' + (post.custom || post.img ? '<div class="rprev">' + (UI.pimg(post) ? '<span class="pprev lg">' + UI.pimg(post) + '</span>' : '') + (post.custom ? '<div class="grow">' + esc(post.title) + '</div>' : '') + '</div>' : '') +
-        '<div class="bigstat"><div class="lbl">' + mainLbl + '</div><div class="num" id="rMain">0</div></div><div id="rViral"></div>' +
-        '<div class="statrow">' + subs.map(function (x, i) { return '<div><b id="rs' + i + '">0</b><span>' + x[0] + '</span></div>'; }).join('') + '</div>' +
-        '<div class="gainbox"><span style="font-size:13px;font-weight:700;opacity:.9">' + P.unit + '</span><b id="rGain">+0</b><span style="font-size:13px;opacity:.9" id="rTotal">' + U.comma(f0) + '명</span></div>' +
-        '<div id="rExtra"></div><div class="btns col" id="rBtns" style="visibility:hidden;margin-top:10px"><button class="btn" data-a="resultcmt" data-id="' + post.id + '">' + (post.comments ? '댓글 ' + U.fmt(post.comments) + '개 보러 가기' : '게시물 보기') + '</button><button class="btn ghost" data-a="resultclose">확인</button></div>';
-      const main = UI.$('#rMain', el), ratio = mainVal / Math.max(1, post.views);
-      const st = post.stages.map(function (v) { return Math.round(v * ratio); });
-      const preViral = post.viral ? 2 : 3;
-      let prev = 0;
-      for (let i = 0; i <= preViral; i++) { IL.Sfx.play('tick'); await UI.count(main, prev, st[i], 520); prev = st[i]; main.classList.remove('bump'); void main.offsetWidth; main.classList.add('bump'); await UI.wait(140); if (!el.isConnected) return; }
-      if (post.viral) {
-        const v = post.viral;
-        UI.flash(); IL.Sfx.play(v.neg ? 'bad' : 'viral'); IL.Sfx.vibe([60, 40, 120]);
-        if (!v.neg) UI.confetti(['🔥', '🚀', '✨', '💥', '❤️'], 20 + v.tier * 8);
-        UI.$('#rViral', el).innerHTML = '<div class="viralbox' + (v.neg ? ' neg' : '') + '"><div class="k">' + (v.tier >= 3 ? '실시간 인기 게시물 진입!' : '속보! 게시물이 바이럴을 탔습니다!') + '</div><h3>' + v.emoji + ' ' + esc(v.head) + '</h3><div style="font-size:14px;opacity:.95">' + esc(v.msg) + '</div><div class="chips" style="justify-content:center;margin-top:10px"><span class="chip">' + esc(v.kind) + '</span><span class="chip">' + v.tier + '단계 · ' + v.name + '</span></div></div>';
-        await UI.wait(700);
-        await UI.count(main, prev, st[3], 1500);
-      }
-      subs.forEach(function (x, i) { UI.count(UI.$('#rs' + i, el), 0, x[1], 800); });
-      await UI.wait(450);
-      IL.Sfx.play(post.gain > 0 ? 'up' : 'bad');
-      UI.count(UI.$('#rGain', el), 0, post.gain, 900, function (n) { return (n >= 0 ? '+' : '') + U.comma(n); });
-      await UI.count(UI.$('#rTotal', el), f0, f0 + post.gain, 900, function (n) { return U.comma(n) + '명'; });
-      let ex = '<div class="card"><div class="row"><span style="font-size:26px">' + gradeMsg[0] + '</span><span class="grow">' + gradeMsg[1] + '</span></div>' + (post.note ? '<div class="sub" style="margin-top:8px">' + esc(post.note) + '</div>' : '');
       const chips = [];
-      if (post.rev) chips.push('<span class="chip gold">💰 수익 +' + U.won(post.rev) + '</span>');
-      if (o.pay) chips.push('<span class="chip gold">💼 광고료 +' + U.won(o.pay) + '</span>');
-      (post.used || []).forEach(function (u) { chips.push('<span class="chip gold">⚡ ' + u + '</span>'); });
+      if (o.pay) chips.push('<span class="chip gold">광고료 +' + U.won(o.pay) + '</span>');
       if (o.read) chips.push('<span class="chip">' + G.toneLabel(o.read.tone) + ' 말투 · ' + o.read.topic + ' · ' + o.read.arche + '</span>');
       if (post.ci && post.ci.mis) chips.push('<span class="chip bad">소재와 글 내용이 딴판이에요</span>');
       if (post.img) chips.push('<span class="chip good">내 사진 +8%</span>');
-      if (post.custom) chips.push('<span class="chip good">직접 쓴 글 +5%</span>');
+      (post.used || []).forEach(function (u) { chips.push('<span class="chip gold">' + u + '</span>'); });
       if (post.repeat) chips.push('<span class="chip bad">같은 소재 반복</span>');
-      if (G.matchTrend({ tags: post.tags })) chips.push('<span class="chip hot">🔥 트렌드 효과</span>');
-      if (chips.length) ex += '<div class="chips" style="margin-top:10px">' + chips.join('') + '</div>';
-      const top = post.cmts.slice().sort(function (a, b) { return b.likes - a.likes; })[0];
-      if (top) ex += '<div class="cmt" style="border:0;padding-bottom:0;margin-top:6px">' + UI.vnAv(top.nick) + '<div class="grow"><div class="who">' + esc(top.nick) + ' <span class="tiny">베스트 댓글</span></div><div class="body">' + esc(top.text) + '</div></div></div>';
-      UI.$('#rExtra', el).innerHTML = ex + '</div>';
-      UI.$('#rBtns', el).style.visibility = 'visible';
-    }, 1100);
+      if (G.matchTrend({ tags: post.tags })) chips.push('<span class="chip hot">트렌드 효과</span>');
+      const first = post.cmts[0];
+      el.innerHTML = '<div class="center" style="margin-top:8px"><div style="font-size:44px">✅</div><h2 style="font-size:22px;font-weight:800;margin:8px 0 4px">' + (o.done || '게시했어요') + '</h2><p class="sub">이제 반응을 기다릴 시간이에요.</p></div>' +
+        '<div class="rprev">' + (UI.pimg(post) ? '<span class="pprev lg">' + UI.pimg(post) + '</span>' : '') + '<div class="grow">' + esc(post.title) + '</div></div>' +
+        '<div class="statrow"><div><b>' + U.fmt(post.views) + '</b><span>' + (plat === 'text' ? '노출' : '조회수') + '</span></div><div><b>' + U.fmt(post.likes) + '</b><span>좋아요</span></div><div><b>' + U.fmt(post.comments) + '</b><span>댓글</span></div></div>' +
+        (first ? '<div class="card"><div class="cmt" style="border:0;padding:0">' + UI.vnAv(first.nick) + '<div class="grow"><div class="who">' + esc(first.nick) + ' <span class="tiny">첫 댓글</span></div><div class="body">' + esc(first.text) + '</div></div></div></div>' : '<div class="card sub center">아직 조용해요. 곧 누군가 볼 거예요.</div>') +
+        '<div class="card"><b>앞으로 ' + G.ROLL_HOURS + '시간 동안 반응이 들어와요</b><div class="sub" style="margin-top:4px">댓글·좋아요·새 ' + P.unit + ' 소식이 알림으로 도착해요. 기다리기 지루하면 홈에서 시간을 보내거나, 보상 광고로 한 번에 받을 수 있어요.</div>' + (post.note ? '<div class="sub" style="margin-top:8px">' + esc(post.note) + '</div>' : '') + (chips.length ? '<div class="chips" style="margin-top:10px">' + chips.join('') + '</div>' : '') + '</div>' +
+        '<div class="btns col"><button class="btn" data-a="resultcmt" data-id="' + post.id + '">게시물 보러 가기</button><button class="btn ghost" data-a="resultclose">홈으로</button></div>';
+      IL.Sfx.play('pop');
+    }, 900);
   };
   function closeResult() { const el = UI.$('.result'); if (el) el.remove(); }
   UI.on('resultclose', function () { closeResult(); UI.tab = 'home'; UI.afterAction(); });

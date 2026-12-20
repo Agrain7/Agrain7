@@ -5,8 +5,27 @@
   UI.boot = function () {
     UI.closeAllPages();
     if (G.s && G.s.ended) { UI.setup = null; UI.render(); UI.showEnding(G.report(), !!G.s.flags.collapsed); return; }
+    /* 앱을 꺼 둔 동안 들어온 반응 따라잡기 */
+    if (G.s && G.rolling() && G.s.savedAt) { const h = (Date.now() - G.s.savedAt) / 1000 / IL.CONFIG.secondsPerGameHour; if (h > 0.02) { G.tickRoll(Math.min(G.ROLL_HOURS, h)); G.save(); } }
     UI.render(); UI.syncNotifs(true); UI.drain();
   };
+
+  /* 실시간 반응: 게시 후 몇 초마다 조금씩 반응이 들어오고 알림이 뜬다 */
+  const TICK = 4; let ticks = 0;
+  setInterval(function () {
+    if (!G.s || UI.setup || G.s.ended || g.document.hidden || UI.$('.live') || UI.$('.ending') || !G.rolling()) return;
+    G.tickRoll(TICK / IL.CONFIG.secondsPerGameHour);
+    if (++ticks % 6 === 0 || !G.rolling()) G.save();
+    UI.syncNotifs(); UI.renderTabbar();
+    /* 입력 중이거나 창이 떠 있을 땐 화면을 다시 그리지 않는다 */
+    const ae = g.document.activeElement, typing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
+    if (!typing && !UI.modalOpen() && !UI.$('.result')) {
+      const top = UI.stack[UI.stack.length - 1];
+      if (top) { if (top.name === 'post') UI.renderPage(top); }
+      else if (UI.tab !== 'create') UI.refresh();
+    }
+    UI.drain();
+  }, TICK * 1000);
 
   const save = IL.Store.load();
   UI.setup = { step: 'start' };

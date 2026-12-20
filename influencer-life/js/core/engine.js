@@ -165,7 +165,9 @@
     return w;
   }
   function commentText(p, ctx) {
-    /* 고른 선택지(제목 스타일·썸네일·말투 등)에 대한 반응 */
+    /* 장비가 계정 규모에 못 미치면 화질·소품을 긁는 댓글이 가끔 달린다 */
+    if (!ctx.gear && G.gearLine && U.rnd() < 0.5) { const gl = G.gearLine(p); if (gl) { ctx.gear = 1; const gp = G.post(ctx.pid); if (gp) gp.gearDone = 1; return gl; } }
+
     if (ctx.opts && !ctx.free && U.rnd() < 0.16) {
       const ids = Object.keys(ctx.opts).map(function (k) { return ctx.opts[k]; }).filter(function (id) { return D.cmtOpt[id] && D.cmtOpt[id][p.tone === 'n' ? 'n' : 'p']; });
       if (ids.length && p.tone !== 'x') { const ln = freshLine(D.cmtOpt[U.pick(ids)][p.tone === 'n' ? 'n' : 'p']); if (ln) return G.fill(ln); }
@@ -213,7 +215,7 @@
   }
   function commentCtx(post, extra) {
     return Object.assign({
-      texts: post.cmts.map(function (c) { return c.text; }), echo: post.cmts.filter(function (c) { return c.text.indexOf('"') >= 0; }).length,
+      pid: post.id, gear: post.gearDone ? 1 : 0, texts: post.cmts.map(function (c) { return c.text; }), echo: post.cmts.filter(function (c) { return c.text.indexOf('"') >= 0; }).length,
       tags: post.tags || [], hate: post.hateP || 0.05, viral: !!post.viral, ad: !!post.ad, views: post.views,
       cap: post.custom ? post.title : null, img: post.img, ci: post.ci || null, free: post.free, opts: post.ad ? null : post.opts,
       adOver: post.ad && S.adFatigue >= 3, flop: post.grade === 'flop', repeat: post.repeat, aggro: post.aggro, reversal: S.flags.reversalGlow > S.t
@@ -299,8 +301,12 @@
     const P = G.plat();
     const tpl = adCtx ? adCtx.tpl : D.contents[tplId];
     const fmt = P.formats.find(function (f) { return f.id === formatId; }) || P.formats[0];
-    const st = S.stats, F = S.f;
     if (tpl.cost) { if (S.money < tpl.cost) return { error: '제작비가 부족해요 (' + U.won(tpl.cost) + ' 필요)' }; S.money -= tpl.cost; }
+    /* 만드는 데 걸리는 시간이 먼저 흐르고, 그다음 게시된다 */
+    let instant = false, workH = fmt.h;
+    if (S.boosts.instant > 0) { S.boosts.instant--; instant = true; workH = 0; }
+    const happened = workH ? G.advance(workH, { fromPost: true }) : null;
+    const st = S.stats, F = S.f;
 
     /* 선택 옵션 합산 */
     let oReach = 1, oViral = 1, oConv = 1, oHate = 1, oRisk = 1, likeR = 1, saveR = 1, shareR = 1, trendRide = false; const oFx = {};
@@ -391,13 +397,13 @@
 
     const tailShare = P.tailShare * (viral ? 0.7 : 1);
     const now = Math.round(views * (1 - tailShare));
-    post.views = now;
     post.tail = { left: views - now, hours: P.tailHours };
-    post.likes = Math.round(now * likeRate);
-    post.comments = Math.max(viral ? 5 : now >= 25 ? 1 : 0, Math.round(now * U.rr(0.007, 0.013) * tpl.cmt * (1 + hateP)));
-    post.shares = Math.round(now * U.rr(0.006, 0.014) * shareR * (viral ? 2.5 : 1) * (S.plat === 'text' ? 2.2 : 1));
-    if (S.plat === 'photo') post.saves = Math.round(now * U.rr(0.01, 0.025) * saveR * (tpl.arche === 'info' || tpl.arche === 'pro' ? 2.2 : 1));
-    if (S.plat === 'text') post.quotes = Math.round(post.shares * U.rr(0.08, 0.2) * (hateP > 0.15 ? 2 : 1));
+    /* 3시간 동안 들어올 반응의 총량 */
+    const T = { views: now, likes: Math.round(now * likeRate), shares: 0, saves: 0, quotes: 0, gain: 0, rev: 0 };
+    T.cmt = Math.max(viral ? 5 : now >= 25 ? 1 : 0, Math.round(now * U.rr(0.007, 0.013) * tpl.cmt * (1 + hateP)));
+    T.shares = Math.round(now * U.rr(0.006, 0.014) * shareR * (viral ? 2.5 : 1) * (S.plat === 'text' ? 2.2 : 1));
+    if (S.plat === 'photo') T.saves = Math.round(now * U.rr(0.01, 0.025) * saveR * (tpl.arche === 'info' || tpl.arche === 'pro' ? 2.2 : 1));
+    if (S.plat === 'text') T.quotes = Math.round(T.shares * U.rr(0.08, 0.2) * (hateP > 0.15 ? 2 : 1));
 
     /* 팔로워 전환 */
     const conv = tpl.conv * (fmt.conv || 1) * oConv * (1 + G.equip('conv')) * (0.55 + st.like / 200 + st.friend / 500)
@@ -409,7 +415,7 @@
     if (post.grade === 'flop') { S.hist.flops++; }
 
     /* 수익 */
-    if (P.revPerView > 0 && F >= P.revMinF) post.rev = earn(now * P.revPerView * tpl.rev * U.rr(0.8, 1.2));
+    if (P.revPerView > 0 && F >= P.revMinF) T.rev = Math.round(now * P.revPerView * tpl.rev * U.rr(0.8, 1.2));
 
     /* 성향 변화 */
     fx(tpl.fx); fx(oFx); fx(fmt.fx);
@@ -417,13 +423,6 @@
     if (fatigue < 1) fx({ loyal: -0.5, like: -0.3 });
     if (repeatN >= 2) fx({ like: -0.5 });
     if (post.grade === 'flop') fx({ buzz: -1 }); else if (post.grade === 'hit') fx({ buzz: 1 });
-    if (viral) {
-      fx({ buzz: 2 + viral.tier * 2 }); if (neg) fx({ contro: 3 + viral.tier * 2, like: -2 }); else fx({ like: viral.tier * 0.6 });
-      S.hist.virals++; if (viral.tier >= 3) S.hist.hot++; if (viral.tier >= 4) S.hist.bigVirals++; if (viral.tier >= 5) S.hist.megaVirals++;
-      if (viral.meme) S.hist.memes++;
-      log('바이럴: "' + title + '" (' + viral.name + ')');
-    }
-
     /* 사과/입장문 */
     if (tpl.arche === 'sorry' && S.crisis) {
       if (S.crisis.sorryPost) { fx({ trust: -3 }); S.crisis.heat += 5; post.note = '사과문이 반복되자 진정성을 의심받고 있어요.'; }
@@ -433,23 +432,16 @@
     S.posts.unshift(post);
     if (S.posts.length > 40) { S.posts.slice(40).forEach(function (p) { p.cmts = []; }); S.posts.length = 90 > S.posts.length ? S.posts.length : 90; }
     S.hist.posts++; S.lastPostT = S.t;
-    S.totalViews += now; S.daily.views += now;
-    post.gain = addF(gain);
-
-    /* 댓글 생성 */
-    /* 화면에 보이는 댓글 수는 실제 댓글 수(조회수 비례)를 넘지 않는다 */
-    const nC = Math.min(post.comments, 18);
-    addComments(post, nC);
-
-    /* 알림 */
+    /* 올리자마자는 한두 개의 반응만 보이고, 나머지는 3시간에 걸쳐 들어온다 */
+    T.gain = gain;
+    post.viral = null; post.vpend = viral; post.total = { views: now, cmt: T.cmt };
+    const vis = Math.min(T.cmt, 18), first = Math.min(vis, T.cmt >= 3 ? U.ri(1, 2) : T.cmt >= 1 ? 1 : 0);
+    post.roll = { h: G.ROLL_HOURS, left: G.ROLL_HOURS, views: T.views, likes: T.likes, shares: T.shares, saves: T.saves, quotes: T.quotes, gain: T.gain, rev: T.rev, cmt: T.cmt - first, vis: vis - first, fN: 0, lm: 0 };
+    post.comments = first; addComments(post, first);
+    releaseRoll(post, 0.03, true);
     const top = post.cmts[0];
     if (top) notify('cmt', '💬', top.nick + '님이 댓글을 남겼어요: "' + top.text + '"', { s: 'post', id: post.id });
-    if (post.gain > 0) notify('follow', '👥', '새로운 ' + P.unit + ' ' + U.fmt(post.gain) + '명이 생겼어요.', { s: 'post', id: post.id });
-    if (viral) {
-      notify('viral', viral.emoji, (viral.tier >= 3 ? '인기 게시물 진입! ' : '바이럴 발생! ') + '"' + title + '" — ' + viral.name, { s: 'post', id: post.id }, true);
-      if (viral.tier >= 2 || U.rnd() < 0.4) commPost(neg ? 'contro' : 'viral', { title: title, postId: post.id });
-      if (viral.tier >= 4) commPost('viral', { title: title, postId: post.id });
-    } else if (S.f >= 1000 && U.rnd() < 0.12) commPost('growth');
+    if (!viral && S.f >= 1000 && U.rnd() < 0.12) commPost('growth');
 
     /* 콘텐츠발 논란 */
     const risk = tpl.risk * oRisk * (1 + st.contro / 50) * (neg ? 2.5 : 1);
@@ -459,12 +451,64 @@
     }
 
     /* 시간 경과 */
-    const hours = S.boosts.instant > 0 ? (S.boosts.instant--, used.push('제작 부스트'), 0) : fmt.h;
-    post.stages = stagesOf(now);
-    const happened = hours ? G.advance(hours, { fromPost: true }) : null;
+    if (instant) used.push('제작 부스트');
     G.checkAch(); G.save();
     return { post: post, happened: happened, expected: expected };
   };
+  /* ───── 반응 롤아웃: 게시 후 ROLL_HOURS 시간에 걸쳐 조회·좋아요·댓글·팔로워가 들어온다 ───── */
+  G.ROLL_HOURS = 3;
+  const LIKE_MARKS = [10, 30, 100, 300, 1000, 3000, 10000, 30000, 100000, 300000, 1000000];
+  function revealViral(post) {
+    const viral = post.vpend; if (!viral) return;
+    post.viral = viral; post.vpend = null;
+    const neg = viral.neg;
+    fx({ buzz: 2 + viral.tier * 2 }); if (neg) fx({ contro: 3 + viral.tier * 2, like: -2 }); else fx({ like: viral.tier * 0.6 });
+    S.hist.virals++; if (viral.tier >= 3) S.hist.hot++; if (viral.tier >= 4) S.hist.bigVirals++; if (viral.tier >= 5) S.hist.megaVirals++;
+    if (viral.meme) S.hist.memes++;
+    log('바이럴: "' + post.title + '" (' + viral.name + ')');
+    notify('viral', viral.emoji, (viral.tier >= 3 ? '인기 게시물 진입! ' : '바이럴 발생! ') + '"' + post.title + '" — ' + viral.name, { s: 'post', id: post.id }, true);
+    if (viral.tier >= 2 || U.rnd() < 0.4) commPost(neg ? 'contro' : 'viral', { title: post.title, postId: post.id });
+    if (viral.tier >= 4) commPost('viral', { title: post.title, postId: post.id });
+    queue({ kind: 'viral', id: post.id });
+  }
+  function releaseRoll(p, frac, silent) {
+    const r = p.roll; if (!r) return false;
+    if (p.deleted) { delete p.roll; p.vpend = null; return false; }
+    const last = r.left - frac <= 1e-6, share = last ? 1 : frac / r.left;
+    r.left = Math.max(0, r.left - frac);
+    const take = function (k) { let v; if (last) v = r[k]; else { const x = r[k] * share; v = Math.floor(x) + (U.rnd() < x % 1 ? 1 : 0); v = Math.min(v, r[k]); } r[k] -= v; return v; };
+    /* 바이럴은 올린 지 1시간쯤 지나서 터진다 */
+    const boostNow = p.vpend && r.left <= r.h - 1;
+    const v = take('views'); p.views += v; S.totalViews += v; S.daily.views += v;
+    const before = p.likes; p.likes += take('likes'); p.shares += take('shares'); p.saves += take('saves'); p.quotes += take('quotes');
+    const gn = take('gain'); if (gn) { p.gain += addF(gn); r.fN += gn; }
+    const rv = take('rev'); if (rv) p.rev += earn(rv);
+    if (!silent) p.comments += take('cmt');
+    let nv = 0; if (!p.closed) { const x = last ? r.vis : r.vis * share; nv = last ? r.vis : Math.min(r.vis, Math.floor(x) + (U.rnd() < x % 1 ? 1 : 0)); r.vis -= nv; if (nv) addComments(p, nv, S.t); }
+    if (!silent) {
+      if (nv === 1 || nv === 2) { const c = p.cmts[p.cmts.length - 1]; notify('cmt', '💬', c.nick + '님이 댓글을 남겼어요: "' + c.text + '"', { s: 'post', id: p.id }); }
+      else if (nv > 2) notify('cmt', '💬', '새 댓글 ' + nv + '개가 달렸어요.', { s: 'post', id: p.id });
+      const mark = LIKE_MARKS.filter(function (m) { return before < m && p.likes >= m; }).pop();
+      if (mark) notify('like', '❤️', '"' + (p.title.length > 14 ? p.title.slice(0, 14) + '…' : p.title) + '" 좋아요가 ' + U.fmt(mark) + '개를 넘었어요.', { s: 'post', id: p.id });
+      if (r.fN >= Math.max(3, S.f * 0.004) || (last && r.fN > 0)) { notify('follow', '👥', '새로운 ' + G.plat().unit + ' ' + U.fmt(r.fN) + '명이 생겼어요.', { s: 'post', id: p.id }); r.fN = 0; }
+    }
+    if (boostNow) revealViral(p);
+    if (last) { if (p.vpend) revealViral(p); delete p.roll; }
+    return true;
+  }
+  G.rolling = function () { return !!S && S.posts.some(function (p) { return p.roll; }); };
+  /* 실시간으로 흐르는 시간(frac: 게임 시간 단위). 반응이 들어오는 동안에만 시계가 함께 간다. */
+  G.tickRoll = function (frac) {
+    if (!G.rolling()) return false;
+    S.posts.forEach(function (p) { releaseRoll(p, frac); });
+    S.tf = (S.tf || 0) + frac;
+    while (S.tf >= 1) { S.tf -= 1; G.advance(1, { noRoll: true, noSave: true }); }
+    G.checkAch();
+    return true;
+  };
+  /* 남은 반응을 지금 한꺼번에 받기(보상 광고·다이아) */
+  G.rushRoll = function () { if (!G.rolling()) return false; S.posts.forEach(function (p) { if (p.roll) releaseRoll(p, p.roll.left); }); G.checkAch(); G.save(); return true; };
+  G.rollLeft = function (p) { return p.roll ? Math.max(0, p.roll.left) : 0; };
   function stagesOf(v) { return [Math.max(1, Math.round(v * U.rr(0.01, 0.03))), Math.round(v * U.rr(0.08, 0.15)), Math.round(v * U.rr(0.35, 0.5)), v]; }
 
   /* 게시물 관리 */
@@ -841,6 +885,7 @@
     let text = r.name;
     if (r.boost) S.boosts[r.boost] = (S.boosts[r.boost] || 0) + r.n;
     if (r.gems) S.gems = (S.gems || 0) + r.gems;
+    if (r.rush) { if (!G.rolling()) { S.adsToday--; return { error: '지금 반응이 들어오는 게시물이 없어요' }; } G.rushRoll(); text = '남은 반응을 한 번에 받았어요'; }
     if (r.followers) { const n = Math.round(15 + S.f * U.rr(0.008, 0.016)); addF(n); text = G.plat().unit + ' +' + U.fmt(n) + '명'; }
     G.save();
     return { ok: true, text: text };
@@ -852,6 +897,7 @@
     const sum = { f0: S.f, views: 0, money0: S.money, events: 0, hours: hours };
     for (let i = 0; i < hours; i++) {
       S.t++;
+      if (!opt.noRoll) S.posts.forEach(function (p) { releaseRoll(p, 1); });
       /* 기존 게시물 조회수 꼬리 */
       S.posts.forEach(function (p) {
         if (!p.tail || p.tail.left <= 0 || p.deleted) return;
@@ -871,7 +917,7 @@
       if (idle > 72 && S.f > 200) { const d = Math.round(S.f * 0.0003); if (d) addF(-d); }
       /* 최근 게시물에 추가 댓글 */
       const lp = S.posts[0];
-      if (lp && !lp.closed && !lp.deleted && S.t - lp.t < 30 && U.rnd() < U.clamp(lp.views / 5000, 0.02, 0.28)) {
+      if (lp && !lp.roll && !lp.closed && !lp.deleted && S.t - lp.t < 30 && U.rnd() < U.clamp(lp.views / 5000, 0.02, 0.28)) {
         const n = lp.views > 3000 ? U.ri(1, 2) : 1; addComments(lp, n, S.t); lp.comments += n;
         if (U.rnd() < 0.35) { const c = lp.cmts[lp.cmts.length - 1]; notify('cmt', '💬', c.nick + '님이 댓글을 남겼어요: "' + c.text + '"', { s: 'post', id: lp.id }); }
       }
@@ -883,7 +929,7 @@
       if (S.t % 24 === 0) newDay();
     }
     sum.df = S.f - sum.f0; sum.dmoney = S.money - sum.money0;
-    if (!opt.fromPost) { G.checkAch(); G.save(); }
+    if (!opt.fromPost && !opt.noSave) { G.checkAch(); G.save(); }
     return sum;
   };
   function newDay() {
@@ -954,7 +1000,8 @@
     for (let i = 0; i < n; i++) {
       const r = U.rnd();
       const hateP = (S.f < 3000 ? 0.01 : 0.04) + S.stats.contro / 500 + heat / 250 + sess.bad * 0.08;
-      if (r < hateP) out.chats.push(liveMsg(sess, 'hater', 'hate'));
+      if (G.gearState && U.rnd() < 0.05 && G.gearState().live < Math.min(3, G.gearState().need)) out.chats.push(liveMsg(sess, 'gearBad'));
+      else if (r < hateP) out.chats.push(liveMsg(sess, 'hater', 'hate'));
       else if (r < hateP + 0.4) out.chats.push(liveMsg(sess, sess.type.id));
       else out.chats.push(liveMsg(sess, 'general'));
     }

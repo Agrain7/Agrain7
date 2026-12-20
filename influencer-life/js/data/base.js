@@ -81,9 +81,9 @@
     debate: ['논쟁·토론', '⚔️'], issue: ['커뮤니티 이슈', '📢'], zzal: ['짤 계정', '🖼️'], pet: ['반려동물', '🐾']
   };
   D.platCats = {
-    video: ['vlog', 'food', 'beauty', 'fashion', 'game', 'daily', 'talk', 'story', 'info', 'love', 'challenge', 'review', 'variety', 'prank', 'pet'],
+    video: ['vlog', 'food', 'beauty', 'fashion', 'game', 'daily', 'talk', 'story', 'info', 'love', 'challenge', 'review', 'variety', 'prank', 'pet', 'travel', 'fitness'],
     photo: ['beauty', 'fashion', 'daily', 'travel', 'food', 'fitness', 'meme', 'empathy', 'love', 'info', 'celeb', 'dance', 'pet'],
-    text: ['humor', 'daily', 'meme', 'psych', 'love', 'info', 'empathy', 'debate', 'issue', 'zzal', 'pet']
+    text: ['humor', 'daily', 'meme', 'psych', 'love', 'info', 'empathy', 'debate', 'issue', 'zzal', 'pet', 'travel', 'food']
   };
 
   /* 계정 콘셉트: 초기 성향 보정 */
@@ -189,6 +189,7 @@
     { id: 'reach3', emoji: '👁️', name: '노출 3배', desc: '다음 게시물 1개', boost: 'reach3', n: 1 },
     { id: 'fbonus', emoji: '👥', name: '팔로워 보너스', desc: '즉시 팔로워 지급', followers: 1 },
     { id: 'craft', emoji: '⚡', name: '제작 부스트', desc: '다음 게시물 제작 시간 0', boost: 'instant', n: 1 },
+    { id: 'rush', emoji: '⏩', name: '반응 바로 보기', desc: '지금 들어오는 중인 반응을 한 번에 받기', rush: 1 },
     { id: 'gem2', emoji: '💎', name: '다이아 2개', desc: '스토어에서 쓸 수 있어요', gems: 2 },
     { id: 'live2x', emoji: '📡', name: '라이브 시청자 2배', desc: '다음 라이브 1회', boost: 'live2', n: 1 }
   ];
