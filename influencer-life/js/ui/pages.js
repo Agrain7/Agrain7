@@ -75,13 +75,10 @@
     UI.modal('<div class="row">' + UI.av(r, 'lg') + '<div class="grow"><h3 style="margin:0">@' + r.nick + '</h3><div class="sub">' + r.name + ' · ' + r.style + '</div><div class="bold" style="margin-top:2px">' + G.plat().unit + ' ' + U.fmt(r.f) + '명</div></div></div>' +
       '<div class="chips" style="margin:12px 0">' + r.cats.map(function (c) { return '<span class="chip">' + D.cats[c][1] + ' ' + D.cats[c][0] + '</span>'; }).join('') + '<span class="chip">호감 ' + r.like + '</span><span class="chip">화제성 ' + r.buzz + '</span></div>' +
       '<div class="row between tiny"><span>나와의 관계</span><b>' + relLabel(r.rel) + ' (' + Math.round(r.rel) + ')</b></div><div class="relbar"><i style="left:0;width:' + pct + '%;background:' + (r.rel >= 0 ? 'var(--mint)' : 'var(--red)') + '"></i></div>' +
-      '<div class="btns col" style="margin-top:16px"><button class="choice" data-a="m" data-v="cheer">👏 응원 댓글 남기기 <span class="tiny">관계 ↑</span></button><button class="choice" data-a="m" data-v="collab">🤝 합방 제안하기 <span class="tiny">관계·규모에 따라 성사</span></button><button class="choice" data-a="m" data-v="snipe">🎯 저격하기 <span class="tiny">화제성 ↑ · 관계 ↓↓ · 논란 위험</span></button><button class="btn ghost" data-a="m" data-v="no">닫기</button></div>')
+      '<div class="btns col" style="margin-top:16px"><button class="choice" data-a="m" data-v="cheer">👏 응원 메시지 보내기 <span class="tiny">관계 ↑</span></button><button class="choice" data-a="m" data-v="collab">🤝 합방 제안하기 <span class="tiny">관계·규모에 따라 성사</span></button><button class="choice" data-a="m" data-v="snipe">🎯 저격하기 <span class="tiny">화제성 ↑ · 관계 ↓↓ · 논란 위험</span></button><button class="btn ghost" data-a="m" data-v="no">닫기</button></div>')
       .then(function (v) {
         if (!v || v === 'no') return;
-        const res = G.rivalAction(d.id, v);
-        if (!res) return;
-        IL.Sfx.play(res.ok ? 'pop' : 'bad');
-        UI.alert({ icon: res.ok ? (v === 'snipe' ? '🎯' : v === 'collab' ? '🤝' : '👏') : '😢', title: res.ok ? '완료!' : '아쉬워요', desc: res.text }).then(function () { UI.refresh(); UI.syncNotifs(); UI.drain(); });
+        UI.composeRival(d.id, v);
       });
   });
 

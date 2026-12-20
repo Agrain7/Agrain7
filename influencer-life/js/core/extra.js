@@ -232,3 +232,61 @@
     return out;
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* 직접 쓰기: 템플릿 없이 내가 쓴 글(과 사진)로 게시물을 올린다 */
+(function (g) {
+  const IL = g.IL, D = IL.D, U = IL.U, G = IL.G;
+  G.readTopic = function (text) {
+    const t = String(text || '').toLowerCase(); let best = null, bs = 0;
+    D.topicWords.forEach(function (row) { const n = row[2].reduce(function (c, w) { return c + (t.indexOf(w) >= 0 ? 1 : 0); }, 0); if (n > bs) { bs = n; best = row; } });
+    return best;
+  };
+  G.freePost = function (text, formatId, opts, hasImg) {
+    const s = G.s, tone = G.readTone(text), topic = G.readTopic(text);
+    let arche = tone === 'rude' ? 'spicy' : tone === 'wit' ? 'humor' : tone === 'kind' ? 'emo' : tone === 'firm' ? 'drama' : tone === 'sorry' ? (s.crisis ? 'sorry' : 'emo') : (topic && topic[0] === 'info' ? 'info' : topic && topic[0] === 'humor' ? 'humor' : 'safe');
+    if (/\?\s*$/.test(text.trim()) && arche === 'safe') arche = 'fan';
+    const tags = [topic ? topic[0] : 'daily']; if (arche === 'spicy') tags.push('spicy'); if (arche === 'fan') tags.push('qna'); if (arche === 'sorry') tags.push('apology');
+    const tpl = Object.assign({}, D.archetypes[arche], {
+      id: 'free_' + arche + '_' + tags[0], emoji: topic ? topic[1] : '✍️', title: text, hook: text, arche: arche,
+      cats: topic ? topic[3].concat(['daily']) : null, tags: tags, minF: 0, cost: 0, fx: Object.assign({}, D.archetypes[arche].fx)
+    });
+    const res = G.createPost(null, formatId, opts, { tpl: tpl, title: text, reach: 1 }, { caption: text, hasImg: hasImg });
+    if (res.post) { res.post.free = true; res.read = { tone: tone, topic: topic ? topic[0] : null, arche: D.archetypes[arche].label }; G.save(); }
+    return res;
+  };
+  const reset0 = G.reset;
+  G.reset = function () { if (IL.Img) IL.Img.clear(); reset0(); };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* 라이벌에게 직접 쓴 메시지 보내기: 말투와 정성이 결과에 반영된다 */
+(function (g) {
+  const IL = g.IL, D = IL.D, U = IL.U, G = IL.G;
+  G.rivalMessage = function (id, act, text) {
+    const s = G.s, rs = s.rivals[id], r = D.rivals.find(function (x) { return x.id === id; });
+    if (!rs || !r) return null;
+    if (rs.actT != null && s.t - rs.actT < 24) return { text: '오늘은 이미 @' + r.nick + '에게 연락했어요. 내일 다시 시도해 보세요.', ok: false, limited: true };
+    let tone = G.readTone(text); const effort = text.trim().length >= 25 ? 0.05 : 0;
+    /* "갑작스러운 연락 죄송합니다" 같은 인사말은 사과가 아니라 예의로 읽는다 */
+    if (act !== 'snipe' && tone === 'sorry' && rs.rel >= 0) tone = 'kind';
+    /* 응원·합방 제안에 막말을 쓰면 그 자체로 사고 */
+    if (tone === 'rude' && act !== 'snipe') {
+      rs.actT = s.t; rs.rel = U.clamp(rs.rel - 18, -100, 100); G.fx({ contro: 2, like: -1 });
+      let exposed = null; if (s.f >= 1000 && U.rnd() < 0.5) exposed = G.expose('n', text);
+      G.save();
+      return { ok: false, tone: tone, reply: U.pick(D.rivalReplies.rude), text: '무례한 메시지에 @' + r.nick + '이(가) 크게 불쾌해했어요.' + (exposed ? ' 메시지가 캡처되어 퍼지고 있습니다.' : ''), exposed: !!exposed };
+    }
+    let mod = effort;
+    if (act === 'collab') mod += tone === 'kind' ? 0.1 : tone === 'wit' ? (rs.rel >= 20 ? 0.14 : 0.03) : tone === 'firm' ? -0.06 : tone === 'sorry' ? (rs.rel < 0 ? 0.08 : -0.02) : 0.04;
+    G._msgMod = mod;
+    const res = G.rivalAction(id, act);
+    G._msgMod = 0;
+    if (!res) return null;
+    if (act === 'cheer' && tone === 'kind') rs.rel = U.clamp(rs.rel + 3, -100, 100);
+    if (act === 'collab' && tone === 'sorry' && rs.rel < 0) rs.rel = U.clamp(rs.rel + 8, -100, 100);
+    if (act === 'snipe') { const cp = s.comm.find(function (c) { return c.trig === 'rivalwar' && c.t === s.t; }); if (cp) cp.body = '"' + text + '"\n\n' + cp.body; }
+    res.tone = tone;
+    res.reply = G.fill(U.pick(D.rivalReplies[act === 'collab' ? (res.ok ? 'yes' : 'no') : act]));
+    G.save();
+    return res;
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);

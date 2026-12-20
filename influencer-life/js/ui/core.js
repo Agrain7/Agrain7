@@ -177,22 +177,23 @@
     return '<div class="metrics">' + m.map(function (x) { return '<span>' + x[0] + ' <b>' + U.fmt(x[1]) + '</b></span>'; }).join('') + '</div>';
   };
   /* 게시물 카드: 플랫폼마다 다른 생김새 */
+  UI.pimg = function (p) { const u = p.img && IL.Img ? IL.Img.get(p.id) : null; return u ? '<img class="ph" src="' + u + '" alt="">' : ''; };
   UI.postCard = function (p, mode) {
     const plat = G.s.plat, P = G.plat();
     const vb = p.viral ? '<span class="vbadge">' + p.viral.emoji + ' ' + p.viral.name + '</span>' : '';
     const open = mode === 'full' ? '' : ' data-a="open" data-p="post" data-id="' + p.id + '"';
     const tag = mode === 'full' ? 'div' : 'button';
     if (mode === 'mini') {
-      return '<button class="post mini' + (p.deleted ? ' deleted' : '') + '"' + open + '><span class="mt" style="background:' + UI.grad(p.id) + '">' + p.emoji + '</span><span class="grow"><span class="ptitle ell" style="display:block">' + esc(p.title) + '</span>' + UI.metrics(p) + '<span class="tiny">' + G.ago(p.t) + (p.viral ? ' · ' + p.viral.emoji + ' ' + p.viral.name : '') + (p.ad ? ' · 광고' : '') + '</span></span></button>';
+      return '<button class="post mini' + (p.deleted ? ' deleted' : '') + '"' + open + '><span class="mt" style="background:' + UI.grad(p.id) + '">' + (UI.pimg(p) || p.emoji) + '</span><span class="grow"><span class="ptitle ell" style="display:block">' + esc(p.title) + '</span>' + UI.metrics(p) + '<span class="tiny">' + G.ago(p.t) + (p.viral ? ' · ' + p.viral.emoji + ' ' + p.viral.name : '') + (p.ad ? ' · 광고' : '') + '</span></span></button>';
     }
     let top;
     if (plat === 'text') {
-      top = '<div class="tw"><div class="row">' + UI.myAv('sm') + '<div class="grow"><div class="bold">' + UI.myName() + '</div><div class="tiny">@' + esc(G.s.profile.nick) + ' · ' + G.ago(p.t) + '</div></div>' + (p.viral ? '<span class="chip hot">' + p.viral.emoji + ' ' + p.viral.name + '</span>' : '') + '</div><div class="txt">' + esc(p.title) + '</div>' +
+      top = '<div class="tw"><div class="row">' + UI.myAv('sm') + '<div class="grow"><div class="bold">' + UI.myName() + '</div><div class="tiny">@' + esc(G.s.profile.nick) + ' · ' + G.ago(p.t) + '</div></div>' + (p.viral ? '<span class="chip hot">' + p.viral.emoji + ' ' + p.viral.name + '</span>' : '') + '</div><div class="txt">' + esc(p.title) + '</div>' + (UI.pimg(p) ? '<div class="twimg">' + UI.pimg(p) + '</div>' : '') +
         (p.quoteOf ? '<div class="quote">🔁 ' + esc(p.quoteOf) + '</div>' : '') + UI.metrics(p) + '</div>';
       return '<' + tag + ' class="post' + (p.deleted ? ' deleted' : '') + '"' + open + '>' + top + '</' + tag + '>';
     }
     const shape = plat === 'video' ? '' : p.format === 'short' || p.format === 'story' ? ' tall' : ' sq';
-    top = '<div class="thumb' + shape + '" style="background:' + UI.grad(p.id) + '">' + p.emoji + vb +
+    top = '<div class="thumb' + shape + (UI.pimg(p) ? ' has-img' : '') + '" style="background:' + UI.grad(p.id) + '">' + (UI.pimg(p) || p.emoji) + vb +
       (plat === 'video' ? '<span class="dur">' + (8 + p.title.length % 14) + ':' + ('0' + (p.title.length * 7 % 60)).slice(-2) + '</span>' : '<span class="tagl">' + esc(p.formatName) + '</span>') +
       (plat === 'video' ? '<span class="ttl">' + esc(p.title) + '</span>' : '') + '</div>';
     return '<' + tag + ' class="post' + (p.deleted ? ' deleted' : '') + '"' + open + '>' + top + '<div class="pb">' + (plat === 'video' ? '' : '<div class="ptitle">' + esc(p.title) + '</div>') + UI.metrics(p) + '<div class="tiny" style="margin-top:4px">' + G.ago(p.t) + ' · ' + P.unit + ' ' + U.sign(p.gain) + (p.rev ? ' · 수익 ' + U.won(p.rev) : '') + (p.ad ? ' · 광고' : '') + '</div></div></' + tag + '>';

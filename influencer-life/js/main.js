@@ -13,6 +13,9 @@
   UI.render();
   void save;
 
+  /* 저장해 둔 게시물 사진을 다 읽으면 화면을 한 번 더 그린다 */
+  IL.Img.ready.then(function () { if (G.s && !UI.setup) UI.refresh(); });
+
   /* 앱이 가려지거나 종료될 때 저장 */
   const flush = function () { try { G.save(); } catch (e) { /* 무시 */ } };
   g.document.addEventListener('visibilitychange', function () { if (g.document.visibilityState === 'hidden') flush(); });

@@ -7,7 +7,7 @@
 
   /* ═════════ 갤러리에서 프로필 사진 선택 ═════════
      기기에서 고른 사진을 160px 정사각형으로 줄여 세이브에 함께 저장한다(서버 업로드 없음). */
-  function readImage(file) {
+  function readImage(file, max) {
     return new Promise(function (res, rej) {
       if (!file || !/^image\//.test(file.type)) return rej(new Error('이미지 파일이 아니에요'));
       const fr = new FileReader();
@@ -16,7 +16,14 @@
         const img = new Image();
         img.onerror = function () { rej(new Error('지원하지 않는 사진 형식이에요')); };
         img.onload = function () {
-          const N = 160, c = doc.createElement('canvas'); c.width = c.height = N;
+          const c = doc.createElement('canvas');
+          if (max) { /* 게시물 사진: 비율을 유지한 채 긴 변을 max로 */
+            const k = Math.min(1, max / Math.max(img.width, img.height));
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            return res(c.toDataURL('image/jpeg', 0.78));
+          }
+          const N = 160; c.width = c.height = N;
           const s = Math.min(img.width, img.height), x = (img.width - s) / 2, y = (img.height - s) / 2;
           c.getContext('2d').drawImage(img, x, y, s, s, 0, 0, N, N);
           res(c.toDataURL('image/jpeg', 0.82));
@@ -29,7 +36,8 @@
   doc.addEventListener('change', function (ev) {
     const el = ev.target; if (!el || !el.dataset || !el.dataset.file) return;
     const kind = el.dataset.file;
-    readImage(el.files && el.files[0]).then(function (url) {
+    readImage(el.files && el.files[0], kind === 'postimg' ? 720 : 0).then(function (url) {
+      if (kind === 'postimg') { UI.draft.img = url; UI.resheet(); return; }
       if (kind === 'setupav') { if (UI.keepSetup) UI.keepSetup(); UI.setup.img = url; UI.refreshSetup(); }
       else if (kind === 'profileav') { G.s.profile.avatar.img = url; G.save(); UI.closeModal(); UI.refresh(); UI.toast('프로필 사진을 바꿨어요'); }
     }).catch(function (e) { UI.toast(e.message); });
@@ -76,7 +84,7 @@
       }
       if (d.ignored) return h + '<div class="tiny center" style="margin-top:14px">답장하지 않고 넘긴 대화예요.</div>';
       h += '<div class="sec-title">어떻게 답할까요?</div><div class="tinrow"><input class="tin" id="dmIn" maxlength="100" placeholder="직접 답장 쓰기" autocomplete="off"><button class="btn sm" data-a="dmsend" data-id="' + d.id + '">보내기</button></div>' +
-        '<div class="tiny" style="margin:6px 2px 12px">쓴 말투(다정·재치·단호·사과·막말)에 따라 반응이 달라져요.</div>' +
+        '<div class="tiny" style="margin:6px 2px 12px">아래 버튼을 누르면 초안이 채워져요. 그대로 보내도 되고 고쳐 써도 돼요.</div>' +
         '<div class="btns" style="flex-wrap:wrap"><button class="btn ghost sm" style="flex:1" data-a="dmquick" data-id="' + d.id + '" data-t="K">다정하게</button><button class="btn ghost sm" style="flex:1" data-a="dmquick" data-id="' + d.id + '" data-t="W">재치 있게</button><button class="btn ghost sm" style="flex:1" data-a="dmquick" data-id="' + d.id + '" data-t="F">단호하게</button></div>' +
         '<button class="btn line" style="margin-top:8px" data-a="dmquick" data-id="' + d.id + '" data-t="I">읽고 넘기기</button>';
       return h;
@@ -89,11 +97,45 @@
     if (r.exposed) UI.toast(r.exposed.tone === 'n' ? '답장이 캡처되어 퍼지고 있어요…' : '답장이 미담으로 퍼지고 있어요!');
     rerender(); UI.syncNotifs(); UI.drain(true);
   }
-  UI.on('dmquick', function (d) { afterDM(G.replyDM(d.id, d.t)); });
+  /* 말투 버튼은 초안을 입력창에 채워 준다. 그대로 보내도 되고 고쳐 써도 된다. */
+  UI.on('dmquick', function (d) {
+    if (d.t === 'I') { afterDM(G.replyDM(d.id, 'I')); return; }
+    const el = UI.$('#dmIn'); if (el) { el.value = U.pick(D.dmCanned[d.t]); el.focus(); }
+  });
   UI.on('dmsend', function (d) {
     const el = UI.$('#dmIn'), text = el ? el.value.trim() : '';
     if (!text) { UI.toast('답장을 입력해 주세요'); return; }
     afterDM(G.replyDM(d.id, null, text));
+  });
+
+  /* ═════════ 라이벌에게 메시지 쓰기 ═════════
+     말투 버튼은 초안을 채워 줄 뿐이고, 고쳐 쓰거나 처음부터 직접 써도 된다. */
+  let rivalCtx = null;
+  UI.composeRival = function (id, act) {
+    const r = D.rivals.find(function (x) { return x.id === id; }); if (!r) return;
+    rivalCtx = { id: id, act: act, r: r };
+    const label = { collab: '합방 제안하기', cheer: '응원 메시지 보내기', snipe: '저격 글 쓰기' }[act];
+    const ph = { collab: '어떤 콘텐츠를 같이 하고 싶은지 써 보세요', cheer: '응원의 말을 써 보세요', snipe: '하고 싶은 말을 써 보세요 (공개됩니다)' }[act];
+    UI.modal('<div class="row">' + UI.av(r) + '<div class="grow"><h3 style="margin:0">' + label + '</h3><div class="sub">@' + r.nick + ' 에게</div></div></div>' +
+      '<div class="field" style="margin-top:14px"><textarea class="tin" id="rvIn" rows="4" maxlength="160" placeholder="' + ph + '" style="width:100%;resize:none;display:block"></textarea></div>' +
+      '<div class="tiny" style="margin:-8px 0 8px">초안 채우기</div><div class="btns" style="margin-bottom:14px"><button class="btn ghost sm" style="flex:1" data-a="rvdraft" data-t="polite">정중하게</button><button class="btn ghost sm" style="flex:1" data-a="rvdraft" data-t="friendly">친근하게</button><button class="btn ghost sm" style="flex:1" data-a="rvdraft" data-t="wit">재치 있게</button></div>' +
+      '<div class="tiny" style="margin-bottom:12px">' + (act === 'collab' ? '말투와 정성, 지금까지 쌓은 관계, 내 규모에 따라 성사 여부가 달라져요.' : act === 'snipe' ? '저격은 화제가 되지만 관계가 크게 나빠지고 논란이 될 수 있어요.' : '진심이 담긴 응원은 관계를 가깝게 해요.') + '</div>' +
+      '<div class="btns"><button class="btn ghost" style="flex:0 0 90px" data-a="m" data-v="no">취소</button><button class="btn" data-a="rvsend">보내기</button></div>');
+  };
+  UI.on('rvdraft', function (d) {
+    const el = UI.$('#rvIn'); if (!el || !rivalCtx) return;
+    el.value = G.fill(U.pick(D.rivalDrafts[rivalCtx.act][d.t]), { rival: rivalCtx.r.name }); el.focus();
+  });
+  UI.on('rvsend', function () {
+    const el = UI.$('#rvIn'), text = el ? el.value.trim() : '';
+    if (text.length < 2) { UI.toast('메시지를 쓰거나 초안 버튼을 눌러 주세요'); return; }
+    const c = rivalCtx, res = G.rivalMessage(c.id, c.act, text);
+    UI.closeModal('sent'); if (!res) return;
+    IL.Sfx.play(res.ok ? 'up' : 'bad');
+    const chat = res.limited ? '' : '<div style="background:var(--soft);border-radius:14px;padding:12px;margin-bottom:12px"><div class="bub me">' + esc(text) + '</div>' + (res.reply ? '<div class="row" style="align-items:flex-end">' + UI.av(c.r, 'xs') + '<div class="bub them" style="margin-bottom:0">' + esc(res.reply) + '</div></div>' : '') + '</div>';
+    UI.modal('<h3>' + (res.limited ? '잠깐만요' : res.ok ? (c.act === 'collab' ? '합방 성사!' : '전송 완료') : '아쉬워요') + '</h3>' + chat + '<p class="desc">' + esc(res.text) + '</p>' + (res.tone && !res.limited ? '<div class="tiny" style="margin-bottom:12px">상대는 이 메시지를 <b>' + G.toneLabel(res.tone) + '</b>(으)로 받아들였어요.</div>' : '') + '<button class="btn" data-a="m">확인</button>', { center: true, dismiss: false })
+      .then(function () { UI.refresh(); UI.syncNotifs(); UI.drain(); });
+    if (res.ok && c.act === 'collab') UI.confetti(null, 16);
   });
 
   /* ═════════ 라이프 ═════════ */

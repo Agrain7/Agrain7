@@ -175,6 +175,8 @@
     } else {
       if (ctx.reversal && r < 0.5) pool = D.cmtSit.reversal;
       else if (S.crisis && S.crisis.heat > 20 && r < 0.3) pool = D.cmtSit.crisisPos;
+      else if (ctx.cap && ctx.cap.length >= 4 && U.rnd() < 0.14) pool = D.cmtQuote;
+      else if (ctx.img && U.rnd() < 0.14) pool = D.cmtPhoto;
       else if (ctx.viral && r < 0.3) pool = D.cmtSit.viral;
       else if (ctx.ad && r < 0.4) pool = D.cmtSit.ad;
       else if (ctx.flop && r < 0.3) pool = D.cmtSit.flop;
@@ -183,7 +185,7 @@
     }
     if (!pool && p.fan && S.profile.fandom && U.rnd() < 0.3) pool = D.cmtFandom;
     const line = freshLine(pool) || freshLine(D.cmtPersona[p.id]);
-    return G.fill(line, { rival: rival });
+    return G.fill(line, { rival: rival, cap: ctx.cap ? (ctx.cap.length > 16 ? ctx.cap.slice(0, 16) + '…' : ctx.cap) : '' });
   }
   function makeComment(ctx, t) {
     const p = U.wpick(D.personas, function (x) { return personaWeight(x, ctx); }) || D.personas[1];
@@ -200,6 +202,7 @@
     const tpl = post.tplData || {};
     return Object.assign({
       tags: post.tags || [], hate: post.hateP || 0.05, viral: !!post.viral, ad: !!post.ad, views: post.views,
+      cap: post.custom ? post.title : null, img: post.img,
       adOver: post.ad && S.adFatigue >= 3, flop: post.grade === 'flop', repeat: post.repeat, aggro: post.aggro, reversal: S.flags.reversalGlow > S.t
     }, extra || {});
   }
@@ -277,7 +280,9 @@
   G.timeBoost = function () { const h = G.hour(); return h >= 18 && h <= 23 ? 1.15 : h < 6 ? 0.8 : h >= 12 && h <= 13 ? 1.05 : 1; };
 
   /* 게시물 업로드: 성과 계산의 중심 */
-  G.createPost = function (tplId, formatId, opts, adCtx) {
+  /* adCtx: 광고 또는 직접 쓰기용 임시 템플릿, extra: { caption 직접 쓴 문구, hasImg 내 사진 첨부 } */
+  G.createPost = function (tplId, formatId, opts, adCtx, extra) {
+    extra = extra || {}; const isAd = !!(adCtx && adCtx.offer);
     const P = G.plat();
     const tpl = adCtx ? adCtx.tpl : D.contents[tplId];
     const fmt = P.formats.find(function (f) { return f.id === formatId; }) || P.formats[0];
@@ -294,6 +299,13 @@
       likeR *= it.likeR || 1; saveR *= it.saveR || 1; shareR *= it.shareR || 1; if (it.trendRide) trendRide = true;
       if (it.fx) Object.keys(it.fx).forEach(function (k) { oFx[k] = (oFx[k] || 0) + it.fx[k]; });
     });
+
+    /* 직접 쓴 문구의 말투와 정성 보너스 */
+    const capTone = extra.caption ? G.readTone(extra.caption) : null;
+    if (capTone === 'rude') { oHate *= 3; oRisk *= 2; oReach *= 1.1; }
+    else if (capTone === 'wit') oViral *= 1.12;
+    else if (capTone === 'kind') oFx.like = (oFx.like || 0) + 0.5;
+    const careR = 1 + (extra.caption ? 0.05 : 0) + (extra.hasImg ? 0.08 : 0);
 
     /* 분야 적합도, 트렌드, 피로도, 반복 */
     const fit = !tpl.cats ? 1 : tpl.cats.indexOf(S.profile.cat) >= 0 ? 1.25 : 0.85;
@@ -316,11 +328,11 @@
     const statMod = 1 + (st.buzz - 30) / 220 + (st.like - 50) / 400 + heat / 250;
     const vari = Math.exp(U.gauss() * 0.3 * (fmt.vari || 1));
     const expected = base * tpl.reach * (fmt.reach || 1);
-    let views = expected * oReach * fit * trendR * G.timeBoost() * fatigue * repeat * (1 + G.equip('reach')) * statMod * boost * vari * (adCtx ? adCtx.reach : 1);
+    let views = expected * oReach * fit * trendR * G.timeBoost() * fatigue * repeat * (1 + G.equip('reach')) * statMod * boost * vari * (adCtx ? adCtx.reach : 1) * careR;
 
     /* 바이럴 판정 */
     let viral = null;
-    let vp = tpl.viral * (fmt.viral == null ? 1 : fmt.viral) * oViral * (1 + st.buzz / 150) * trendV * (1 + G.equip('viral')) * vBoost * (adCtx ? 0.4 : 1);
+    let vp = tpl.viral * (fmt.viral == null ? 1 : fmt.viral) * oViral * (1 + st.buzz / 150) * trendV * (1 + G.equip('viral')) * vBoost * (isAd ? 0.4 : 1);
     if (!G.unlocked('viral')) vp *= 0.35;
     if (vp > 0 && U.rnd() < Math.min(0.6, vp)) {
       const maxTier = S.peakF < 500 ? 1 : S.peakF < 3000 ? 3 : S.peakF < 30000 ? 4 : 5;
@@ -349,7 +361,7 @@
     const post = {
       id: U.id('p'), tpl: tpl.id, emoji: tpl.emoji, arche: tpl.arche, format: fmt.id, formatName: fmt.name, opts: chosen, tags: tpl.tags,
       title: '', t: S.t, views: 0, likes: 0, comments: 0, shares: 0, saves: 0, quotes: 0, gain: 0, rev: 0,
-      viral: viral, cmts: [], ad: adCtx ? adCtx.offer.brand : null, hateP: hateP, repeat: repeatN > 0, aggro: chosen.title === 'aggro' || chosen.thumb === 'shock' || chosen.tone === 'hot',
+      viral: viral, cmts: [], ad: isAd ? adCtx.offer.brand : null, img: !!extra.hasImg, custom: !!extra.caption, hateP: hateP, repeat: repeatN > 0, aggro: chosen.title === 'aggro' || chosen.thumb === 'shock' || chosen.tone === 'hot',
       story: fmt.id === 'story', closed: false, deleted: false, used: used
     };
     /* 제목 */
@@ -358,6 +370,7 @@
     if (chosen.title === 'aggro') title = tpl.hook + ' ' + U.pick(D.aggroDeco);
     if (tpl.quote || fmt.id === 'quote') { post.quoteOf = U.pick(D.quoteTargets); }
     if (adCtx) title = adCtx.title;
+    if (extra.caption && !isAd) title = extra.caption;
     post.title = title;
 
     const tailShare = P.tailShare * (viral ? 0.7 : 1);
@@ -372,7 +385,7 @@
 
     /* 팔로워 전환 */
     const conv = tpl.conv * (fmt.conv || 1) * oConv * (1 + G.equip('conv')) * (0.55 + st.like / 200 + st.friend / 500)
-      * (1 + 2 / (1 + F / 300)) / (1 + Math.pow(F / 30000, 0.5)) * (1 - Math.min(0.8, heat / 130)) * (1 - st.contro / 220) * (neg ? 0.35 : 1) * (adCtx ? 0.5 : 1);
+      * (1 + 2 / (1 + F / 300)) / (1 + Math.pow(F / 30000, 0.5)) * (1 - Math.min(0.8, heat / 130)) * (1 - st.contro / 220) * (neg ? 0.35 : 1) * (isAd ? 0.5 : 1) * (extra.hasImg ? 1.06 : 1);
     let gain = Math.round(now * conv);
     if (F === 0 && gain < 3) gain = U.ri(3, 8);
     post.conv = conv;
@@ -518,7 +531,7 @@
     if (act === 'cheer') { rs.rel = U.clamp(rs.rel + U.ri(4, 8), -100, 100); fx({ like: 0.5 }); text = '@' + r.nick + '의 게시물에 응원 댓글을 남겼어요. 관계가 조금 가까워졌습니다.'; }
     else if (act === 'collab') {
       const ratio = (S.f + 1000) / (rs.f + 1000);
-      const p = U.clamp(0.15 + rs.rel / 120 + Math.min(0.4, ratio * 0.3), 0.03, 0.92);
+      const p = U.clamp(0.15 + rs.rel / 120 + Math.min(0.4, ratio * 0.3) + (G._msgMod || 0), 0.02, 0.95);
       const ticket = !!S.flags.collabTicket; if (ticket) S.flags.collabTicket = 0;
       if (ticket || U.rnd() < p) {
         const gain = Math.round(Math.min(rs.f, S.f * 3 + 2000) * U.rr(0.02, 0.05));
