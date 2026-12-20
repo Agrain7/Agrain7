@@ -77,7 +77,7 @@
     const du = G.duel();
     h += '<div class="sec-title">라이벌 소식<button data-a="open" data-p="rivals">전체 보기</button></div>' + (du ? duelCard(du) : '') + rl.map(function (x) {
       const r = x.r;
-      return '<button class="rival" data-a="open" data-p="rivals">' + UI.av(r, 'sm') + '<span class="grow"><span class="bold">@' + r.nick + '</span><span class="tiny" style="display:block">' + r.style + '</span></span><span style="text-align:right"><b>' + U.fmt(r.f) + '</b><span class="tiny" style="display:block">' + (r.f > s.f ? '나보다 ' + U.fmt(r.f - s.f) + ' 많음' : '내가 ' + U.fmt(s.f - r.f) + ' 앞섬') + '</span></span></button>';
+      return '<button class="rival" data-a="open" data-p="rivals">' + UI.av(Object.assign({ npc: 1 }, r), 'sm') + '<span class="grow"><span class="bold">@' + r.nick + '</span><span class="tiny" style="display:block">' + r.style + '</span></span><span style="text-align:right"><b>' + U.fmt(r.f) + '</b><span class="tiny" style="display:block">' + (r.f > s.f ? '나보다 ' + U.fmt(r.f - s.f) + ' 많음' : '내가 ' + U.fmt(s.f - r.f) + ' 앞섬') + '</span></span></button>';
     }).join('');
 
     /* 커뮤니티 바로가기 */

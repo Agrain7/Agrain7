@@ -116,7 +116,7 @@
     rivalCtx = { id: id, act: act, r: r };
     const label = { collab: '합방 제안하기', cheer: '응원 메시지 보내기', snipe: '저격 글 쓰기' }[act];
     const ph = { collab: '어떤 콘텐츠를 같이 하고 싶은지 써 보세요', cheer: '응원의 말을 써 보세요', snipe: '하고 싶은 말을 써 보세요 (공개됩니다)' }[act];
-    UI.modal('<div class="row">' + UI.av(r) + '<div class="grow"><h3 style="margin:0">' + label + '</h3><div class="sub">@' + r.nick + ' 에게</div></div></div>' +
+    UI.modal('<div class="row">' + UI.av(Object.assign({ npc: 1 }, r)) + '<div class="grow"><h3 style="margin:0">' + label + '</h3><div class="sub">@' + r.nick + ' 에게</div></div></div>' +
       '<div class="field" style="margin-top:14px"><textarea class="tin" id="rvIn" rows="4" maxlength="160" placeholder="' + ph + '" style="width:100%;resize:none;display:block"></textarea></div>' +
       '<div class="tiny" style="margin:-8px 0 8px">초안 채우기</div><div class="btns" style="margin-bottom:14px"><button class="btn ghost sm" style="flex:1" data-a="rvdraft" data-t="polite">정중하게</button><button class="btn ghost sm" style="flex:1" data-a="rvdraft" data-t="friendly">친근하게</button><button class="btn ghost sm" style="flex:1" data-a="rvdraft" data-t="wit">재치 있게</button></div>' +
       '<div class="tiny" style="margin-bottom:12px">' + (act === 'collab' ? '말투와 정성, 지금까지 쌓은 관계, 내 규모에 따라 성사 여부가 달라져요.' : act === 'snipe' ? '저격은 화제가 되지만 관계가 크게 나빠지고 논란이 될 수 있어요.' : '진심이 담긴 응원은 관계를 가깝게 해요.') + '</div>' +
@@ -132,7 +132,7 @@
     const c = rivalCtx, res = G.rivalMessage(c.id, c.act, text);
     UI.closeModal('sent'); if (!res) return;
     IL.Sfx.play(res.ok ? 'up' : 'bad');
-    const chat = res.limited ? '' : '<div style="background:var(--soft);border-radius:14px;padding:12px;margin-bottom:12px"><div class="bub me">' + esc(text) + '</div>' + (res.reply ? '<div class="row" style="align-items:flex-end">' + UI.av(c.r, 'xs') + '<div class="bub them" style="margin-bottom:0">' + esc(res.reply) + '</div></div>' : '') + '</div>';
+    const chat = res.limited ? '' : '<div style="background:var(--soft);border-radius:14px;padding:12px;margin-bottom:12px"><div class="bub me">' + esc(text) + '</div>' + (res.reply ? '<div class="row" style="align-items:flex-end">' + UI.av(Object.assign({ npc: 1 }, c.r), 'xs') + '<div class="bub them" style="margin-bottom:0">' + esc(res.reply) + '</div></div>' : '') + '</div>';
     UI.modal('<h3>' + (res.limited ? '잠깐만요' : res.ok ? (c.act === 'collab' ? '합방 성사!' : '전송 완료') : '아쉬워요') + '</h3>' + chat + '<p class="desc">' + esc(res.text) + '</p>' + (res.tone && !res.limited ? '<div class="tiny" style="margin-bottom:12px">상대는 이 메시지를 <b>' + G.toneLabel(res.tone) + '</b>(으)로 받아들였어요.</div>' : '') + '<button class="btn" data-a="m">확인</button>', { center: true, dismiss: false })
       .then(function () { UI.refresh(); UI.syncNotifs(); UI.drain(); });
     if (res.ok && c.act === 'collab') UI.confetti(null, 16);

@@ -764,3 +764,9 @@ label.btn { cursor: pointer; }
 .quick button .e { line-height: 1; }
 .choice svg.ei { width: 1.3em; height: 1.3em; }
 .sec-title svg.ei { width: 1.2em; height: 1.2em; }
+
+/* ═════════ v2.3 프로필 사진: 갤러리 사진 또는 기본 실루엣 ═════════ */
+.av.none { overflow: hidden; }
+.av.none svg.sil { width: 100%; height: 100%; display: block; }
+.av.ltr { color: #fff; font-weight: 700; font-size: 14px; line-height: 1; }
+.av.ltr.xs { font-size: 11px; }

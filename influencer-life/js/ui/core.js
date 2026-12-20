@@ -200,13 +200,23 @@
   UI.wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   /* ───── 공용 컴포넌트 ───── */
-  UI.av = function (a, cls, frame) { return '<span class="av ' + (cls || '') + (frame ? ' f-' + frame : '') + '" style="background:' + a.bg + '">' + (a.img ? '<img src="' + a.img + '" alt="">' : a.emoji) + '</span>'; };
+  /* 내 프로필: 갤러리 사진이 있으면 사진, 없으면 기본 실루엣. 라이벌처럼 그림이 지정된 계정은 그 그림을 쓴다. */
+  const SIL = '<svg viewBox="0 0 24 24" class="sil" aria-hidden="true"><circle cx="12" cy="9.500" r="4.200" fill="#fff"/><path d="M3.500 22c0-5 3.800-8 8.500-8s8.500 3 8.500 8z" fill="#fff"/></svg>';
+  UI.av = function (a, cls, frame) {
+    const mine = !a.img && !a.npc;
+    return '<span class="av ' + (cls || '') + (frame ? ' f-' + frame : '') + (mine ? ' none' : '') + '" style="background:' + (a.img ? '#eee' : mine ? '#c4cad3' : a.bg) + '">' + (a.img ? '<img src="' + a.img + '" alt="">' : mine ? SIL : a.emoji) + '</span>';
+  };
   UI.myAv = function (cls) { const p = G.s.profile; return UI.av(p.avatar, cls, p.frame); };
   UI.myName = function () { const p = G.s.profile; return esc(p.nick) + (p.badge ? '<span class="verified">✓</span>' : ''); };
   const FLAT = ['#ffe3e6', '#e8e3ff', '#dcebff', '#dcf5e7', '#fff3cc', '#ffe6d5', '#f3e0f7', '#dff1f0'];
   const GRADS = [['#ffd6e0', '#ffb3c7'], ['#e0d4ff', '#b9a4ff'], ['#cfe9ff', '#9fd0ff'], ['#d3f5e4', '#9de5c4'], ['#fff1c1', '#ffd98a'], ['#ffdcc7', '#ffb38f'], ['#f8d0f0', '#e7a4dc'], ['#d9f0ee', '#a5dcd7']];
   UI.grad = function (seed) { let h = 0; seed = String(seed); for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return FLAT[h % FLAT.length]; };
-  UI.vnAv = function (nick, cls) { const e = ['🙂', '😺', '🐻', '🌼', '🍙', '🐤', '🫧', '🍀', '🦊', '🐰', '👻', '🌙']; let h = 0; for (let i = 0; i < nick.length; i++) h = (h * 17 + nick.charCodeAt(i)) >>> 0; return '<span class="av ' + (cls || 'sm') + '" style="background:' + GRADS[h % GRADS.length][0] + '">' + e[h % e.length] + '</span>'; };
+  UI.vnAv = function (nick, cls) {
+    let h = 0; for (let i = 0; i < nick.length; i++) h = (h * 17 + nick.charCodeAt(i)) >>> 0;
+    const COL = ['#f28b82', '#f6ae5c', '#e6c229', '#7cc47f', '#4db6ac', '#64b5f6', '#7986cb', '#ba68c8', '#f06292', '#a1887f'];
+    if (h % 5 === 0) return '<span class="av none ' + (cls || 'sm') + '" style="background:#c4cad3">' + SIL + '</span>';
+    return '<span class="av ltr ' + (cls || 'sm') + '" style="background:' + COL[h % COL.length] + '">' + UI.esc(Array.from(nick.replace(/^[@_.]+/, ''))[0] || '?') + '</span>';
+  };
   UI.dots = function (n, warn) { let s = '<span class="dots' + (warn ? ' warn' : '') + '">'; for (let i = 1; i <= 5; i++) s += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; return s + '</span>'; };
 
   /* 게시물 지표(플랫폼별) */

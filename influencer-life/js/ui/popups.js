@@ -82,7 +82,7 @@
   async function eventPopup(p) {
     const d = G.eventData(p);
     IL.Sfx.play('notif');
-    const idx = await UI.choose({ icon: d.icon, tag: p.src === 'rival' ? '라이벌 이벤트' : '라이프 이벤트', title: d.title, desc: d.desc, html: d.rival ? '<div class="row" style="margin-bottom:12px">' + UI.av(d.rival, 'sm') + '<span class="tiny">@' + d.rival.nick + ' · ' + U.fmt(G.s.rivals[d.rival.id].f) + '명 · ' + d.rival.style + '</span></div>' : '', choices: d.choices });
+    const idx = await UI.choose({ icon: d.icon, tag: p.src === 'rival' ? '라이벌 이벤트' : '라이프 이벤트', title: d.title, desc: d.desc, html: d.rival ? '<div class="row" style="margin-bottom:12px">' + UI.av(Object.assign({ npc: 1 }, d.rival), 'sm') + '<span class="tiny">@' + d.rival.nick + ' · ' + U.fmt(G.s.rivals[d.rival.id].f) + '명 · ' + d.rival.style + '</span></div>' : '', choices: d.choices });
     const res = G.resolveEvent(p, idx);
     IL.Sfx.play(res.effects.some(function (e) { return e.bad; }) ? 'bad' : 'pop');
     return UI.alert({ icon: res.win ? '✨' : '😵', title: res.win ? '결과' : '이런…', desc: res.text, html: UI.fxChips(res.effects) });

@@ -1,5 +1,5 @@
 /* 서비스 워커 — 오프라인에서도 실행되도록 앱 셸을 캐시한다. 배포 시 CACHE 버전을 올리면 갱신된다. */
-const CACHE = 'influencer-life-v2.2.1';
+const CACHE = 'influencer-life-v2.3.0';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/config.js', 'js/main.js',

@@ -36,9 +36,7 @@
   function accountScreen() {
     const st = UI.setup, p = D.platforms[st.plat];
     return '<div class="step-head"><div class="n">STEP 2 / 3 · ' + p.name + '</div><h2>계정을 만들어요</h2></div>' +
-      '<div class="center" style="margin-bottom:14px">' + UI.av({ emoji: st.emoji, bg: st.bg, img: st.img }, 'xl') + '<div style="margin-top:10px"><label class="btn line sm">갤러리에서 사진 선택<input type="file" accept="image/*" data-file="setupav" hidden></label>' + (st.img ? ' <button class="btn ghost sm" data-a="clearav">사진 지우기</button>' : '') + '</div></div>' +
-      '<div class="field"><label>프로필 이미지</label><div class="pick-grid">' + D.avatars.map(function (e) { return '<button data-a="pickav" data-e="' + e + '" class="' + (e === st.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div>' +
-      '<div class="swatches">' + D.avatarBgs.map(function (c) { return '<button data-a="pickbg" data-c="' + c + '" class="' + (c === st.bg ? 'on' : '') + '" style="background:' + c + '" aria-label="배경색"></button>'; }).join('') + '</div></div>' +
+      '<div class="center" style="margin-bottom:18px">' + UI.av({ img: st.img }, 'xl') + '<div class="sub" style="margin-top:10px">프로필 사진</div><div style="margin-top:8px"><label class="btn line sm">갤러리에서 사진 선택<input type="file" accept="image/*" data-file="setupav" hidden></label>' + (st.img ? ' <button class="btn ghost sm" data-a="clearav">사진 없이</button>' : '') + '</div><div class="tiny" style="margin-top:8px">' + (st.img ? '사진은 이 기기에만 저장돼요.' : '사진 없이 시작해도 돼요. 나중에 프로필에서 바꿀 수 있어요.') + '</div></div>' +
       '<div class="field"><label>닉네임</label><input id="inNick" maxlength="12" placeholder="예: 말랑복숭아" value="' + esc(st.nick) + '" autocomplete="off"></div>' +
       '<div class="field"><label>자기소개</label><input id="inBio" maxlength="40" placeholder="예: 평범한 일상을 특별하게" value="' + esc(st.bio) + '" autocomplete="off"></div>' +
       '<div class="field"><label>팬들이 나를 부르는 호칭</label><div class="seg">' + D.calls.map(function (c) { return '<button data-a="pickcall" data-c="' + c + '" class="' + (c === st.call ? 'on' : '') + '">' + c + '</button>'; }).join('') + '</div></div>' +
