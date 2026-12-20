@@ -384,7 +384,8 @@
     const canEcho = !ctx.echo && ctx.texts.length >= 2;
     if (canEcho && kw && U.rnd() < 0.1) { ctx.echo = 1; return done(fresh(soft ? C.kw.soft : C.kw.p)); }
     if (canEcho && ctx.cap && ctx.cap.length >= 4 && U.rnd() < 0.06) { ctx.echo = 1; return done(fresh(soft ? D.cmtQuote.filter(function (x) { return x.indexOf('ㅋ') < 0 && x.indexOf('명언') < 0; }) : D.cmtQuote)); }
-    if (ctx.img && U.rnd() < 0.2) return done(fresh(D.cmtPhoto));
+    /* 사진 반응은 고른 소재에 맞는 말로. 소재와 글이 어긋나면 어떤 사진에도 맞는 말만 쓴다 */
+    if (ctx.img && U.rnd() < 0.2) return done(fresh((!ci.mis && !soft && D.cmtPhotoBy[tp]) || (soft ? D.cmtPhotoBy.sad : D.cmtPhoto)));
     if (safe && p.tone === 'p' && ci.intent !== 'sad' && U.rnd() < 0.5) return done(fresh(D.cmtPersona[p.id]));
     if (soft) return done(fresh(C.sad));
     return done(fresh(C.neutral[p.tone === 'x' ? 'x' : 'p']));
