@@ -645,7 +645,8 @@
       p.rivalId = rv.id;
       notify('rival', ev.icon, G.fill(ev.title, { rival: '@' + rv.nick }), null);
     }
-    queue(p); S.lastEvtT = S.t; S.hist.events++;
+    if (G.inboxEvent) G.inboxEvent(p); else queue(p);
+    S.lastEvtT = S.t; S.hist.events++;
     return true;
   }
   G.eventData = function (p) {
@@ -792,6 +793,7 @@
       if (b) {
         const pay = Math.round(b.pay * P.payMult * payScale() * (0.7 + S.stats.trust / 160) * (0.8 + S.brandRep / 200) * (S.flags.agency ? 1.2 : 1) * (1 + G.equip('pay')) * fitScore(b) * U.rr(0.85, 1.15) / 1000) * 1000;
         S.offers.push({ uid: U.id('o'), type: 'ad', ref: b.id, pay: pay, exp: day + 3 });
+        if (G.inboxOffer) G.inboxOffer(S.offers[S.offers.length - 1]);
         notify('offer', '💼', '광고 제안 도착! ' + b.brand + ' — ' + b.item + ' (' + U.won(pay) + ')', { s: 'biz' }, true);
       }
     }
@@ -799,6 +801,7 @@
       const pr = U.wpick(D.products, function (x) { return S.offers.some(function (o) { return o.ref === x.id; }) ? 0 : (x.fit.indexOf(S.profile.cat) >= 0 ? 5 : 1); });
       if (pr) {
         S.offers.push({ uid: U.id('o'), type: 'gb', ref: pr.id, exp: day + 3, sampled: false });
+        if (G.inboxOffer) G.inboxOffer(S.offers[S.offers.length - 1]);
         notify('offer', '🛒', '공동구매 제안 도착! ' + pr.item, { s: 'biz' }, true);
       }
     }
@@ -940,7 +943,7 @@
         if (U.rnd() < 0.35) { const c = lp.cmts[lp.cmts.length - 1]; notify('cmt', '💬', c.nick + '님이 댓글을 남겼어요: "' + c.text + '"', { s: 'post', id: lp.id }); }
       }
       /* 랜덤 이벤트 */
-      if (!opt.quiet && S.queue.every(function (q) { return q.kind !== 'event' && q.kind !== 'crisis'; }) && S.t - S.lastEvtT >= 9 && S.hist.posts >= 2) {
+      if (!opt.quiet && S.queue.every(function (q) { return q.kind !== 'event' && q.kind !== 'crisis'; }) && !(S.dms || []).some(function (d) { return d.type === 'event' && !d.reply && !d.ignored; }) && S.t - S.lastEvtT >= 9 && S.hist.posts >= 2) {
         const p = (opt.fromPost ? 0.05 : 0.03) * (S.f >= 1000 ? 1.2 : 0.8);
         if (U.rnd() < p) { if (rollEvent()) sum.events++; S.lastEvtT = S.t; }
       }

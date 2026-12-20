@@ -801,3 +801,10 @@ label.btn { cursor: pointer; }
 .fback { margin-top: 6px; padding-left: 10px; border-left: 2px solid var(--line); }
 .cmt .reply.sub { background: none; border-left: 2px solid var(--line); border-radius: 0; padding: 2px 0 2px 10px; }
 .fthumb { aspect-ratio: 16 / 10; font-size: 60px; }
+
+/* ═════════ v3.1 ═════════ */
+.evcard { display: block; width: 100%; text-align: left; border: 1.5px solid var(--ink); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; background: #fff; }
+.evcard b { display: block; font-size: 15.5px; margin: 2px 0; }
+.fthumb, .thumb { overflow: hidden; }
+.fthumb svg.scene, .thumb svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fthumb img.rp, .thumb img.rp { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

@@ -64,6 +64,11 @@
     const scr = $('#screen'), bar = $('#tabbar');
     if (!G.s || UI.setup) { bar.hidden = true; scr.className = 'full'; scr.innerHTML = UI.renderSetup(); UI.theme(); return; }
     UI.theme();
+    /* 입력 중인 내용은 다시 그리기 전에 항상 보관하고, 글자를 치는 도중에는 그 화면을 다시 그리지 않는다 */
+    if (UI.keepDraftPost) UI.keepDraftPost();
+    const ae = doc.activeElement, typing = keepScroll && ae && /^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName);
+    const typingScr = typing && scr.contains(ae), typingPage = typing && !scr.contains(ae) ? ae.closest('.page') : null;
+    if (typingScr) { UI.renderTabbar(); UI.stack.forEach(function (p) { UI.renderPage(p); }); return; }
     const y = scr.scrollTop;
     bar.hidden = false; scr.className = '';
     scr.innerHTML = UI.tabs[UI.tab]();
@@ -74,7 +79,7 @@
     UI.prevF = G.s.f;
     scr.scrollTop = keepScroll ? y : 0;
     UI.renderTabbar();
-    UI.stack.forEach(function (p) { if (p.dirty !== false) UI.renderPage(p); });
+    UI.stack.forEach(function (p) { if (p.dirty !== false && p.el !== typingPage) UI.renderPage(p); });
   };
   UI.refresh = function () { UI.render(true); };
   UI.renderTabbar = function () {
@@ -253,7 +258,7 @@
     const adtag = (p.ad ? '<span class="vtag ad">광고</span>' : '') + (p.roll ? '<span class="vtag rolling">반응 중</span>' : '');
 
     if (plat === 'video') {
-      const thumb = '<span class="thumb' + (pic ? ' has-img' : '') + '" style="background:' + UI.grad(p.id) + '">' + (pic || '<span class="em">' + p.emoji + '</span>') + '<span class="dur">' + dur(p) + '</span></span>';
+      const thumb = '<span class="thumb' + (pic ? ' has-img' : '') + '" style="background:' + UI.grad(p.id) + '">' + (pic || UI.scene(p.tags[0], p.id)) + '<span class="dur">' + dur(p) + '</span></span>';
       const meta = '조회수 ' + U.fmt(p.views) + '회 · ' + G.ago(p.t);
       if (mode === 'mini') return '<button class="vrow' + cls + '"' + open + '>' + thumb + '<span class="grow"><span class="vt">' + esc(p.title) + '</span><span class="vm">' + nick + '</span><span class="vm">' + meta + '</span>' + (vtag || adtag ? '<span class="vm">' + vtag + adtag + '</span>' : '') + '</span></button>';
       return '<' + tag + ' class="vcard' + cls + '"' + open + '>' + thumb + '<div class="vinfo">' + (full ? '' : UI.myAv('sm')) + '<div class="grow"><div class="vt big">' + esc(p.title) + '</div><div class="vm">' + (full ? '' : nick + ' · ') + meta + ' ' + vtag + adtag + '</div></div></div>' +
@@ -264,7 +269,7 @@
       if (mode === 'mini') return '<button class="prow' + cls + '"' + open + '><span class="mt" style="background:' + UI.grad(p.id) + '">' + (pic || p.emoji) + '</span><span class="grow"><span class="vt">' + esc(p.title) + '</span><span class="vm">좋아요 ' + U.fmt(p.likes) + '개 · 댓글 ' + U.fmt(p.comments) + '개</span><span class="vm">' + esc(p.formatName) + ' · ' + G.ago(p.t) + ' ' + vtag + adtag + '</span></span></button>';
       const shape = p.format === 'short' || p.format === 'story' ? ' tall' : ' sq';
       return '<' + tag + ' class="icard' + cls + '"' + open + '><div class="ihead">' + UI.myAv('sm') + '<div class="grow"><b>' + UI.myName() + '</b><div class="vm">' + esc(p.formatName) + (p.ad ? ' · 유료 광고 포함' : '') + '</div></div><span class="imore">' + I.more + '</span></div>' +
-        '<div class="thumb' + shape + (pic ? ' has-img' : '') + '" style="background:' + UI.grad(p.id) + '">' + (pic || '<span class="em">' + p.emoji + '</span>') + (p.viral ? '<span class="vbadge">' + p.viral.emoji + ' ' + p.viral.name + '</span>' : '') + (p.format === 'short' ? '<span class="dur">▶ ' + U.fmt(p.views) + '</span>' : '') + '</div>' +
+        '<div class="thumb' + shape + (pic ? ' has-img' : '') + '" style="background:' + UI.grad(p.id) + '">' + (pic || UI.scene(p.tags[0], p.id)) + (p.viral ? '<span class="vbadge">' + p.viral.emoji + ' ' + p.viral.name + '</span>' : '') + (p.format === 'short' ? '<span class="dur">▶ ' + U.fmt(p.views) + '</span>' : '') + '</div>' +
         '<div class="iacts">' + I.heart + I.cmt + I.send + '<span class="grow"></span>' + I.save + '</div>' +
         '<div class="ibody"><b>좋아요 ' + U.comma(p.likes) + '개</b><div class="icap"><b>' + nick + '</b> ' + esc(p.title) + '</div><div class="vm">조회 ' + U.fmt(p.views) + ' · 저장 ' + U.fmt(p.saves) + ' · 공유 ' + U.fmt(p.shares) + '</div><div class="vm">' + G.ago(p.t) + '</div></div></' + tag + '>';
     }

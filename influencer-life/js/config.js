@@ -2,7 +2,7 @@
 (function (g) {
   const IL = (g.IL = g.IL || {});
   IL.CONFIG = {
-    version: '3.0.0',
+    version: '3.1.0',
     price: 0,               // 무료 배포(수익: 보상형 광고 + 인앱결제)
     paywall: false,         // true로 바꾸면 체험판 → 유료 전환 모델로 동작
     trialFollowers: 1000,   // 체험판에서 도달 가능한 팔로워 수

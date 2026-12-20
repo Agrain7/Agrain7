@@ -63,7 +63,7 @@
       const s = G.s;
       if (!s.dms.length) return '<div class="card empty"><span class="big">✉️</span>아직 받은 DM이 없어요.<br>팔로워가 늘면 메시지가 오기 시작해요.</div>';
       return '<div class="sub" style="margin-bottom:10px">답장은 캡처될 수 있어요. 미담이 되기도, 박제되기도 합니다.</div>' + s.dms.map(function (d) {
-        const st = d.reply ? '답장함' : d.ignored ? '읽씹' : '';
+        const st = d.reply ? (d.type === 'event' ? '결정함' : '답장함') : d.ignored ? (d.type === 'offer' ? '종료' : d.type === 'event' ? '지나감' : '읽씹') : '';
         return '<button class="dmrow' + (!d.reply && !d.ignored ? ' unread' : '') + '" data-a="open" data-p="dmthread" data-id="' + d.id + '">' + UI.vnAv(d.nick, '') + '<span class="grow"><span class="row between"><b class="ell">' + esc(d.nick) + '</b><span class="tiny">' + G.ago(d.t) + '</span></span><span class="sub ell" style="display:block">' + esc(d.reply ? '나: ' + d.reply.text : d.text) + '</span></span>' + (st ? '<span class="chip">' + st + '</span>' : '<span class="dot"></span>') + '</button>';
       }).join('');
     }
@@ -73,6 +73,19 @@
     render: function (p) {
       const d = G.s.dms.find(function (x) { return x.id === p.id; });
       if (!d) return '<div class="empty">사라진 대화예요.</div>';
+      /* 이벤트: 메시지 안에서 바로 선택한다 */
+      if (d.type === 'event') {
+        let e = '<div class="tiny center" style="margin-bottom:10px">' + G.timeLabel(d.t) + '</div><div class="bub them"><b>' + esc(d.title) + '</b><br>' + esc(d.text) + '</div>';
+        if (d.reply) return e + '<div class="bub me">' + esc(d.reply.text) + '</div><div class="bub them">' + esc(d.reply.back) + '</div>' + UI.fxChips(d.reply.fx);
+        if (d.ignored) return e + '<div class="tiny center" style="margin-top:14px">답하지 않고 지나간 일이에요.</div>';
+        const data = G.eventData(d.ev);
+        return e + '<div class="sec-title">어떻게 할까요?</div>' + data.choices.map(function (c, i) { return '<button class="choice" data-a="dmevent" data-id="' + d.id + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span>' + esc(c) + '</button>'; }).join('');
+      }
+      /* 광고·공구 제안 */
+      if (d.type === 'offer') {
+        const alive = G.offerAlive(d.uid);
+        return '<div class="tiny center" style="margin-bottom:10px">' + G.timeLabel(d.t) + '</div><div class="bub them">' + esc(d.text) + '</div>' + (alive ? '<button class="btn" style="margin-top:10px" data-a="open" data-p="biz">제안 자세히 보기</button><div class="tiny center" style="margin-top:8px">수락·거절은 제안 화면에서 정해요.</div>' : '<div class="tiny center" style="margin-top:14px">이미 끝난 제안이에요.</div>');
+      }
       let h = '<div class="tiny center" style="margin-bottom:10px">' + G.timeLabel(d.t) + '</div><div class="bub them">' + esc(d.text) + '</div>';
       if (d.reply) {
         const r = d.reply;
@@ -101,6 +114,11 @@
   UI.on('dmquick', function (d) {
     if (d.t === 'I') { afterDM(G.replyDM(d.id, 'I')); return; }
     const el = UI.$('#dmIn'); if (el) { el.value = U.pick(D.dmCanned[d.t]); el.focus(); }
+  });
+  UI.on('dmevent', function (d) {
+    const r = G.resolveDMEvent(d.id, Number(d.i)); if (!r) return;
+    IL.Sfx.play(r.fx.some(function (e) { return e.bad; }) ? 'bad' : 'pop');
+    rerender(); UI.syncNotifs(); UI.drain(true);
   });
   UI.on('dmsend', function (d) {
     const el = UI.$('#dmIn'), text = el ? el.value.trim() : '';

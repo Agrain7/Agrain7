@@ -45,6 +45,7 @@
   }
   G.spawnDM = function () {
     const s = S();
+    if (s.dms.some(function (x) { return x.type !== 'event' && x.type !== 'offer' && !x.reply && !x.ignored && s.t - x.t < 2; })) { /* 연달아 쏟아지지 않게 */ }
     const cand = D.dms.filter(function (d) { return s.f >= D.dmTypes[d[0]].minF && !s.dms.some(function (x) { return x.text === G.fill(d[1]); }); });
     const d = U.wpick(cand, function (x) { const T = D.dmTypes[x[0]]; let w = T.w; if (x[0] === 'hater' || x[0] === 'creep') w *= 0.5 + s.stats.contro / 40 + (s.f > 50000 ? 0.6 : 0); if (x[0] === 'fan') w *= 0.5 + s.stats.loyal / 50; if (x[0] === 'loan') w *= 0.6 + Math.min(3, s.f / 100000) + Math.min(2, s.money / 5e7); return w; });
     if (!d) return null;
@@ -57,7 +58,7 @@
   /* tone: K/W/F/R/I, text가 있으면 직접 입력 */
   G.replyDM = function (id, tone, text) {
     const s = S(), dm = s.dms.find(function (x) { return x.id === id; });
-    if (!dm || dm.reply || dm.ignored) return null;
+    if (!dm || dm.reply || dm.ignored || !D.dmTypes[dm.type]) return null;
     const T = D.dmTypes[dm.type];
     let read = null;
     if (text) {
@@ -155,7 +156,7 @@
     const s = S(), L = s.life;
     const n = s.f < 100 ? 0 : s.f < 1000 ? U.ri(0, 1) : s.f < 10000 ? U.ri(1, 2) : s.f < 100000 ? U.ri(1, 3) : U.ri(2, 4);
     const open = s.dms.filter(function (d) { return !d.reply && !d.ignored; });
-    open.forEach(function (d) { if (s.t - d.t > 72) { d.ignored = true; G.fx(D.dmTypes[d.type].I.e); } });
+    open.forEach(function (d) { if (s.t - d.t > 72) { d.ignored = true; if (D.dmTypes[d.type]) G.fx(D.dmTypes[d.type].I.e); } });
     for (let i = 0; i < n && G.dmUnread() < 8; i++) G.spawnDM();
     /* 빌려준 돈: 갚는 사람도 있고 잠수 타는 사람도 있다 */
     (s.loans || []).slice().forEach(function (ln) {

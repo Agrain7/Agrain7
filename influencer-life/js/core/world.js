@@ -138,3 +138,35 @@
     else c.sub = [{ nick: nk(), text: U.pick(D.subReplies.agree) }];
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* 이벤트와 제안을 팝업 대신 메시지함으로 보낸다 */
+(function (g) {
+  const IL = g.IL, D = IL.D, U = IL.U, G = IL.G;
+  /* 누군가 연락해 온 형태의 이벤트: 보낸 사람 이름 */
+  const SENDER = { e01: '그림 그리는 팬', e02: '웹예능 작가', e07: '온라인 매체 기자', e09: '팬 대표', e10: '출판사 편집자', e11: '오래된 팬', e12: '소속사 캐스팅팀', e14: '광고 대행사', e17: '대학 행사 담당자', e18: '오랜 친구', e21: '팬 모임 총대', e23: '제조사 담당자', e25: '열성 팬', e26: '광고 에이전시', e30: '첫 번째 팬', e33: '동료 크리에이터', e35: '신규 플랫폼 담당자', e36: '구독자 대표', e37: '공공기관 홍보팀', e39: '팟캐스트 제작진', e41: '다큐멘터리 PD', e42: '팬 대표', e48: '광고주', e50: '방송국 작가' };
+  G.inboxEvent = function (p) {
+    const s = G.s, d = G.eventData(p);
+    const from = p.src === 'rival' && d.rival ? '@' + d.rival.nick : SENDER[p.id] || null;
+    s.dms.unshift({ id: U.id('d'), type: 'event', ev: p, nick: from || '오늘 생긴 일', card: !from, title: d.title, text: d.desc, t: s.t, reply: null, rid: d.rival ? d.rival.id : null });
+    if (s.dms.length > 30) s.dms.length = 30;
+    G.notify('dm', d.icon, from ? from + '님이 메시지를 보냈어요: "' + d.title + '"' : '새로운 일이 생겼어요: ' + d.title, { s: 'dm' }, true);
+  };
+  G.resolveDMEvent = function (id, idx) {
+    const s = G.s, dm = s.dms.find(function (x) { return x.id === id; }); if (!dm || dm.reply || dm.type !== 'event') return null;
+    const d = G.eventData(dm.ev), res = G.resolveEvent(dm.ev, idx);
+    dm.reply = { text: d.choices[idx], back: res.text, fx: res.effects, win: res.win };
+    G.save(); return dm.reply;
+  };
+  G.pendingCards = function () { return G.s.dms.filter(function (d) { return d.type === 'event' && d.card && !d.reply && !d.ignored; }); };
+  G.inboxOffer = function (o) {
+    const s = G.s, d = G.offerData(o);
+    const brand = o.type === 'ad' ? d.b.brand : '공동구매 MD';
+    const text = o.type === 'ad' ? '안녕하세요, ' + d.b.brand + ' 마케팅팀입니다. ' + d.b.item + ' 광고를 제안드립니다. 광고료는 ' + U.won(o.pay) + '입니다. 검토 부탁드려요.' : '안녕하세요! ' + d.p.item + ' 공동구매를 함께 진행해 보시면 어떨까요? 예상 수익은 ' + U.won(d.est.profit) + ' 정도예요.';
+    s.dms.unshift({ id: U.id('d'), type: 'offer', uid: o.uid, nick: brand, text: text, t: s.t, reply: null });
+    if (s.dms.length > 30) s.dms.length = 30;
+  };
+  G.offerAlive = function (uid) { return G.s.offers.some(function (o) { return o.uid === uid; }); };
+  /* 끝난 제안의 메시지는 읽음 처리 */
+  const unread0 = G.dmUnread;
+  G.dmUnread = function () { G.s.dms.forEach(function (d) { if (d.type === 'offer' && !d.ignored && !G.offerAlive(d.uid)) d.ignored = true; }); return unread0(); };
+})(typeof globalThis !== 'undefined' ? globalThis : window);

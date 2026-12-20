@@ -17,6 +17,8 @@
     const rolling = s.posts.filter(function (p) { return p.roll; });
     if (rolling.length) { const rp = rolling[0], pct = Math.round((1 - G.rollLeft(rp) / rp.roll.h) * 100);
       h += '<div class="rollbar"><span class="dotlive"></span><button class="grow" style="text-align:left" data-a="open" data-p="post" data-id="' + rp.id + '"><b>내 글에 반응이 들어오는 중</b><span class="bar" style="margin-top:6px;display:block"><i style="width:' + pct + '%"></i></span></button><button class="chip" data-a="rush">바로 보기</button></div>'; }
+    /* 누가 보낸 게 아닌 일은 피드 위에 카드로 보여 준다(팝업으로 끼어들지 않는다) */
+    G.pendingCards().forEach(function (d) { h += '<button class="evcard" data-a="open" data-p="dmthread" data-id="' + d.id + '"><span class="tiny">오늘 생긴 일</span><b>' + esc(d.title) + '</b><span class="sub">눌러서 어떻게 할지 정하기 ›</span></button>'; });
     if (!s.posts.length) h += '<button class="card firstpost" data-a="tab" data-t="create"><b>아직 올린 게시물이 없어요</b><span class="sub" style="display:block;margin-top:4px">아래 ＋ 버튼으로 첫 글을 올려 보세요. 다른 사람 글에 댓글을 달아도 사람들이 찾아와요.</span></button>';
     h += '<div class="feed">' + G.feed().map(function (x) { return x.mine ? '<div class="fmine"><div class="tiny" style="margin:0 0 6px">내 게시물</div>' + UI.postCard(x.post) + '</div>' : UI.feedCard(x.f); }).join('') + '</div>';
     return h;
@@ -30,7 +32,7 @@
     const acts = '<div class="fca"><button class="' + (f.liked ? 'on' : '') + '" data-a="flike" data-id="' + f.id + '" data-quiet="1">' + (f.liked ? UI.icons.heartOn : UI.icons.heart) + '<span>' + U.fmt(f.likes) + '</span></button><button data-a="fcmt" data-id="' + f.id + '">' + UI.icons.cmt + '<span>' + U.fmt(f.cm) + '</span></button>' + (plat === 'text' ? '<span class="vm" style="margin-left:auto">조회 ' + U.fmt(f.views) + '</span>' : '') + '</div>';
     const mine = f.mine ? '<div class="fmy"><b>' + esc(G.s.profile.nick) + '</b> ' + esc(f.mine.text) + (f.mine.back ? '<div class="fback"><b>' + esc(f.nick) + '</b> ' + esc(f.mine.back) + '</div>' : '') + '</div>' : '';
     if (plat === 'text') return '<div class="fcard tw">' + head + '<div class="ftxt">' + esc(f.text) + '</div>' + acts + mine + '</div>';
-    const thumb = '<div class="fthumb' + (plat === 'video' ? ' wide' : '') + '" style="background:' + UI.grad(f.id) + '">' + (D.topicIcon[f.topic] || '✨') + (plat === 'video' ? '<span class="dur">' + (6 + f.text.length % 12) + ':' + ('0' + f.text.length * 7 % 60).slice(-2) + '</span>' : '') + '</div>';
+    const thumb = '<div class="fthumb' + (plat === 'video' ? ' wide' : '') + '" style="background:' + UI.grad(f.id) + '">' + UI.scene(f.topic, f.id) + (plat === 'video' ? '<span class="dur">' + (6 + f.text.length % 12) + ':' + ('0' + f.text.length * 7 % 60).slice(-2) + '</span>' : '') + '</div>';
     if (plat === 'video') return '<div class="fcard">' + thumb + head.replace('<div class="vm">', '<div class="ftitle">' + esc(f.text) + '</div><div class="vm">조회수 ' + U.fmt(f.views) + '회 · ') + acts + mine + '</div>';
     return '<div class="fcard">' + head + thumb + acts + '<div class="ftxt"><b>' + esc(f.nick) + '</b> ' + esc(f.text) + '</div>' + mine + '</div>';
   };
@@ -246,9 +248,11 @@
   };
   function keepDraft() { const el = UI.$('#capIn'), ds = UI.$('#descIn'); if (el) UI.draft.text = el.value; if (ds) UI.draft.desc = ds.value; }
   g.document.addEventListener('input', function (ev) { if (ev.target.id !== 'capIn') return; const c = UI.$('#capCnt'); if (c) c.textContent = ev.target.value.length + '/' + ev.target.maxLength; });
-  UI.resheet = function () { keepDraft(); UI.refresh(); };
-  UI.on('fmt', function (d) { keepDraft(); UI.cs.format = d.f; UI.refresh(); });
-  UI.on('ftopic', function (d) { keepDraft(); UI.draft.topic = d.v; UI.refresh(); });
+  UI.keepDraftPost = keepDraft;
+  /* 사진을 고르거나 소재를 바꿀 때는 입력 중이어도 다시 그려야 하므로 포커스를 먼저 푼다 */
+  UI.resheet = function () { keepDraft(); if (g.document.activeElement && g.document.activeElement.blur) g.document.activeElement.blur(); UI.refresh(); };
+  UI.on('fmt', function (d) { UI.cs.format = d.f; UI.resheet(); });
+  UI.on('ftopic', function (d) { UI.draft.topic = d.v; UI.resheet(); });
   UI.on('draftclear', function () { UI.draft.img = null; UI.resheet(); });
   UI.on('freego', function () {
     keepDraft();

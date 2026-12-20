@@ -35,7 +35,8 @@
         if (rp && bar) bar.style.width = Math.round((1 - G.rollLeft(rp) / rp.roll.h) * 100) + '%'; else UI.refresh();
       } else if (UI.tab === 'home') UI.refresh();
     }
-    UI.drain();
+    /* 다른 화면을 보고 있거나 입력 중이면 끼어드는 팝업은 미룬다(업적·논란만 처리) */
+    UI.drain(UI.stack.length > 0 || typing || UI.tab === 'create');
   }, TICK * 1000);
 
   const save = IL.Store.load();
