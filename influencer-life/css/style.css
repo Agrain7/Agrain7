@@ -710,3 +710,8 @@ body[data-plat=text] .ubtn { background: var(--pc); }
 .tt-ic { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; color: var(--pc); border-radius: 50%; cursor: pointer; }
 .tt-ic.on { background: var(--pc-soft); }
 .vdesc { background: #f2f2f2; border-radius: 12px; padding: 12px; font-size: 14px; margin-top: 12px; white-space: pre-line; word-break: break-word; }
+
+/* ═════════ v1.9 첫 걸음 ═════════ */
+.guide .grow-row { display: flex; align-items: center; gap: 10px; padding: 10px 0 0; font-size: 14.5px; }
+.gck { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex: 0 0 auto; }
+.gck.on { background: var(--mint); border-color: var(--mint); color: #fff; }

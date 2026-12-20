@@ -28,6 +28,12 @@
     const boosts = Object.keys(s.boosts).filter(function (k) { return s.boosts[k] > 0; });
     if (boosts.length) h += '<div class="chips" style="margin-bottom:12px">' + boosts.map(function (k) { return '<span class="chip gold">⚡ ' + G.boostName(k) + ' ×' + s.boosts[k] + '</span>'; }).join('') + '</div>';
 
+    /* 첫 걸음 안내 */
+    if (G.guideLeft()) {
+      const gs = G.guideSteps(), dn = gs.filter(function (x) { return x.claimed; }).length;
+      h += '<div class="card guide"><div class="row between"><b>첫 걸음</b><span class="tiny">' + dn + ' / ' + gs.length + '</span></div>' + gs.filter(function (x) { return !x.claimed; }).slice(0, 3).map(function (x) {
+        return '<div class="grow-row"><span class="gck' + (x.done ? ' on' : '') + '">' + (x.done ? '✓' : '') + '</span><span class="grow">' + x.label + '</span>' + (x.done ? '<button class="btn sm" data-a="guide" data-id="' + x.id + '">💎 5 받기</button>' : '<span class="tiny">💎 5</span>') + '</div>'; }).join('') + '</div>';
+    }
     const rolling = s.posts.filter(function (p) { return p.roll; });
     if (rolling.length) { const rp = rolling[0], pct = Math.round((1 - G.rollLeft(rp) / rp.roll.h) * 100);
       h += '<button class="rollbar" data-a="open" data-p="post" data-id="' + rp.id + '"><span class="dotlive"></span><span class="grow"><b>반응이 들어오는 중</b><span class="tiny ell" style="display:block">' + esc(rp.title) + '</span><span class="bar" style="margin-top:6px;display:block"><i style="width:' + pct + '%"></i></span></span><span class="tiny">' + U.fmt(rp.views) + '회</span></button>'; }
@@ -65,6 +71,7 @@
     h += about ? cpostRow(about) : '<div class="card sub">아직 아무도 내 얘기를 하지 않아요. 유명해지면 달라지겠죠?</div>';
     return h;
   };
+  UI.on('guide', function (d) { const n = G.claimGuide(d.id); if (n) { IL.Sfx.play('coin'); UI.toast('다이아 +' + n, '', '💎'); UI.refresh(); } });
   UI.on('timemenu', function () {
     UI.modal('<h3>시간 보내기</h3><p class="desc">지금은 ' + G.timeLabel() + '. 시간이 흐르면 조회수가 더 쌓이고, 새 소식이 도착해요.</p><button class="choice" data-a="m" data-v="1">1시간 뒤로</button><button class="choice" data-a="m" data-v="6">6시간 뒤로</button><button class="choice" data-a="m" data-v="next">다음 날 아침으로</button><button class="btn ghost" data-a="m" data-v="no">닫기</button>')
       .then(function (v) { if (v && v !== 'no' && v !== true) UI.acts.adv({ h: v }); });
@@ -132,7 +139,7 @@
         (d.img ? '<div class="row between" style="margin-top:8px"><span class="tiny">썸네일이 클릭률을 좌우해요</span><button class="chip" data-a="draftclear">썸네일 지우기</button></div>' : '') +
         '<div class="usec">세부정보</div><label class="frow col"><span>제목 (필수)</span><textarea id="capIn" rows="2" maxlength="100" placeholder="동영상을 설명하는 제목을 추가하세요">' + esc(d.text) + '</textarea><em id="capCnt">' + len + '/100</em></label>' +
         '<label class="frow col"><span>설명</span><textarea id="descIn" rows="3" maxlength="200" placeholder="시청자에게 동영상에 대해 이야기해 주세요">' + esc(d.desc || '') + '</textarea></label>' +
-        topicSel('카테고리') + '<div class="frow"><span>공개 상태</span><b>공개</b></div><div class="frow"><span>시청자층</span><b>아동용 아님</b></div>' + info +
+        topicSel('카테고리') + info +
         '<button class="btn" data-a="freego">업로드</button>';
     }
 
@@ -143,7 +150,7 @@
         '<label class="ipick' + (fmt.id === 'photo' ? '' : ' tall') + '" style="' + (d.img ? '' : 'background:' + UI.grad(d.topic)) + '">' + (d.img ? '<img src="' + d.img + '" alt="">' : '<span class="vp-ic">＋</span><span>갤러리에서 ' + (fmt.id === 'photo' ? '사진' : '영상 커버') + ' 선택</span>') + file + '</label>' +
         (d.img ? '<div style="text-align:right;margin-top:6px"><button class="chip" data-a="draftclear">사진 지우기</button></div>' : '') +
         '<div class="icap-row">' + UI.myAv('sm') + '<textarea id="capIn" rows="3" maxlength="140" placeholder="문구를 입력하세요...">' + esc(d.text) + '</textarea></div>' +
-        topicSel('주제 추가') + '<div class="frow"><span>사람 태그</span><b class="sub">›</b></div><div class="frow"><span>위치 추가</span><b class="sub">›</b></div>' + info +
+        topicSel('주제 추가') + info +
         '<button class="btn" data-a="freego">공유</button>' +
         '<div class="fmtbar">' + P.formats.map(function (f) { return '<button data-a="fmt" data-f="' + f.id + '" class="' + (f.id === fmt.id ? 'on' : '') + '">' + (f.id === 'photo' ? '게시물' : f.id === 'short' ? '릴스' : '스토리') + '</button>'; }).join('') + '</div>';
     }

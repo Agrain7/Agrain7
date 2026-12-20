@@ -494,7 +494,12 @@
       else if (nv > 2) notify('cmt', '💬', '새 댓글 ' + nv + '개가 달렸어요.', { s: 'post', id: p.id });
       const mark = LIKE_MARKS.filter(function (m) { return before < m && p.likes >= m; }).pop();
       if (mark) notify('like', '❤️', '"' + (p.title.length > 14 ? p.title.slice(0, 14) + '…' : p.title) + '" 좋아요가 ' + U.fmt(mark) + '개를 넘었어요.', { s: 'post', id: p.id });
-      if (r.fN >= Math.max(3, S.f * 0.004) || (last && r.fN > 0)) { notify('follow', '👥', '새로운 ' + G.plat().unit + ' ' + U.fmt(r.fN) + '명이 생겼어요.', { s: 'post', id: p.id }); r.fN = 0; }
+      if (r.fN >= Math.max(3, S.f * 0.004) || (last && r.fN > 0)) {
+        const old = S.notifs.find(function (n) { return n.type === 'follow' && !n.read && n.link && n.link.id === p.id; });
+        if (old) { old.cnt = (old.cnt || 0) + r.fN; old.text = '새로운 ' + G.plat().unit + ' ' + U.fmt(old.cnt) + '명이 생겼어요.'; old.t = S.t; S.notifs.splice(S.notifs.indexOf(old), 1); S.notifs.unshift(old); old.id = U.id('n'); }
+        else { notify('follow', '👥', '새로운 ' + G.plat().unit + ' ' + U.fmt(r.fN) + '명이 생겼어요.', { s: 'post', id: p.id }); S.notifs[0].cnt = r.fN; }
+        r.fN = 0;
+      }
     }
     if (boostNow) revealViral(p);
     if (last) { if (p.vpend) revealViral(p); delete p.roll; }

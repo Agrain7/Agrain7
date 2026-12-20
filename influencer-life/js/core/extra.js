@@ -70,7 +70,7 @@
     const e = Object.assign({}, R.e), out = [];
     /* 사과로 읽힌 직접 입력은 악플러·기자에게 더 잘 통한다 */
     if (read === 'sorry' && (dm.type === 'hater' || dm.type === 'press')) e.trust = (e.trust || 0) + 1.5;
-    if (e.moneyPct) { const loss = Math.round(Math.min(s.money, Math.max(50000, s.money * -e.moneyPct))); s.money -= loss; if (loss) out.push({ label: R.loan ? '빌려준 돈' : '사기 피해', v: -loss, won: 1, bad: true }); delete e.moneyPct; }
+    if (e.moneyPct) { const loss = Math.round(Math.min(s.money, Math.max(50000, s.money * -e.moneyPct))); s.money -= loss; if (loss) out.push({ label: R.loan ? '빌려준 돈' : '사기 피해', v: -loss, won: 1, bad: true }); if (R.loan && loss) { s.loans = s.loans || []; s.loans.push({ amt: loss, nick: dm.nick, due: s.t + U.ri(72, 168) }); } delete e.moneyPct; }
     if (e.money) { const pay = Math.min(s.money, -e.money); s.money -= pay; if (pay) out.push({ label: '지출', v: -pay, won: 1, bad: true }); delete e.money; }
     Object.keys(e).forEach(function (k) { out.push({ label: G.STAT_NAMES[k], v: e[k], bad: k === 'contro' ? e[k] > 0 : e[k] < 0 }); });
     G.fx(e);
@@ -124,17 +124,19 @@
     }
     if (kind === 'staff') {
       const st = D.life.staff.find(function (x) { return x.id === id; });
-      if (L.staff[id]) { delete L.staff[id]; G.save(); return { ok: true, fired: true, item: st }; }
+      if (L.staff[id]) { delete L.staff[id]; G.noteAction('fire'); G.save(); return { ok: true, fired: true, item: st }; }
       if (st.minF && s.peakF < st.minF) return { error: U.fmt(st.minF) + '명부터 고용할 수 있어요' };
       if (s.money < st.wage) return { error: '첫날 급여도 없어요' };
-      s.money -= st.wage; L.staff[id] = 1; G.save(); return { ok: true, item: st };
+      s.money -= st.wage; L.staff[id] = 1; G.noteAction('staff_' + id);
+      G.notify('sys', st.emoji, st.name + '을(를) 고용했어요. 내일부터 효과가 보일 거예요.', { s: 'life' });
+      G.save(); return { ok: true, item: st };
     }
     if (kind === 'biz') {
       const b = D.life.biz.find(function (x) { return x.id === id; });
       if (L.biz[id]) return { error: '이미 운영 중이에요' };
       if (b.minF && s.peakF < b.minF) return { error: U.fmt(b.minF) + '명부터 시작할 수 있어요' };
       if (s.money < b.price) return { error: '돈이 부족해요' };
-      s.money -= b.price; L.biz[id] = 1; G.notify('sys', b.emoji, b.name + ' 오픈! 매일 수익이 정산돼요.', { s: 'life' }); G.save(); return { ok: true, item: b };
+      s.money -= b.price; L.biz[id] = 1; G.noteAction('biz_' + id); if (s.f >= 10000) G.commPost('famous'); G.notify('sys', b.emoji, b.name + ' 오픈! 매일 수익이 정산돼요.', { s: 'life' }); G.save(); return { ok: true, item: b };
     }
     if (kind === 'donate') {
       const amt = Number(id); if (s.money < amt) return { error: '돈이 부족해요' };
@@ -155,6 +157,13 @@
     const open = s.dms.filter(function (d) { return !d.reply && !d.ignored; });
     open.forEach(function (d) { if (s.t - d.t > 72) { d.ignored = true; G.fx(D.dmTypes[d.type].I.e); } });
     for (let i = 0; i < n && G.dmUnread() < 8; i++) G.spawnDM();
+    /* 빌려준 돈: 갚는 사람도 있고 잠수 타는 사람도 있다 */
+    (s.loans || []).slice().forEach(function (ln) {
+      if (s.t < ln.due) return;
+      s.loans.splice(s.loans.indexOf(ln), 1);
+      if (U.rnd() < 0.4) { s.money += ln.amt; G.fx({ trust: 0.5, friend: 1 }); G.notify('dm', '💸', ln.nick + '님이 빌려 간 ' + U.won(ln.amt) + '을 갚았어요. "덕분에 살았어, 고마워"', { s: 'dm' }, true); }
+      else G.notify('dm', '👻', ln.nick + '님이 돈을 갚지 않고 연락이 끊겼어요. (' + U.won(ln.amt) + ')', { s: 'dm' });
+    });
     /* 급여 */
     D.life.staff.forEach(function (st) {
       if (!L.staff[st.id]) return;
@@ -436,5 +445,28 @@
     if (!cand.length) return null;
     const a = U.pick(cand); done.push(a.k); a.n++;
     return U.pick(D.cmtAction[a.k]);
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* 첫 걸음 안내: 기본 흐름을 따라 하면 다이아를 준다 */
+(function (g) {
+  const IL = g.IL, G = IL.G;
+  const STEPS = [
+    ['g1', '첫 게시물 올리기', function (s) { return s.hist.posts >= 1; }],
+    ['g2', '댓글에 답글 달기', function (s) { return s.hist.replies >= 1; }],
+    ['g3', '커뮤니티에서 내 이야기 읽기', function (s) { return s.comm.some(function (c) { return c.about && c.read; }); }],
+    ['g4', G_UNIT_100, function (s) { return s.peakF >= 100; }],
+    ['g5', 'DM에 답장하기', function (s) { return (s.hist.dms || 0) >= 1; }],
+    ['g6', '라이브 방송 해보기', function (s) { return s.hist.lives >= 1; }]
+  ];
+  function G_UNIT_100() { return G.plat().unit + ' 100명 모으기'; }
+  G.guideSteps = function () {
+    const s = G.s; return STEPS.map(function (x) { return { id: x[0], label: typeof x[1] === 'function' ? x[1]() : x[1], done: !!x[2](s), claimed: !!s.flags[x[0]] }; });
+  };
+  G.guideLeft = function () { return G.guideSteps().some(function (x) { return !x.claimed; }); };
+  G.claimGuide = function (id) {
+    const st = G.guideSteps().find(function (x) { return x.id === id; });
+    if (!st || !st.done || st.claimed) return 0;
+    G.s.flags[id] = 1; G.s.gems = (G.s.gems || 0) + 5; G.save(); return 5;
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
