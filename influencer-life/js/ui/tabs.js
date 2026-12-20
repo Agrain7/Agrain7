@@ -126,7 +126,7 @@
     const s = G.s;
     let h = '<div class="topbar"><div class="brand"><i>📢</i>커뮤니티</div><span class="chip">' + G.timeLabel() + '</span></div>';
     const bopt = function (v, name) { return '<option value="' + v + '"' + (UI.commBoard === v ? ' selected' : '') + '>' + name + '</option>'; };
-    h += '<select class="sel" data-ch="board" aria-label="게시판 선택" style="margin-bottom:10px">' + bopt('all', '전체 게시판') + bopt('me', '내 이야기만') + Object.keys(D.boards).map(function (k) { return bopt(k, D.boards[k][1] + ' ' + D.boards[k][0]); }).join('') + '</select>';
+    h += '<select class="sel" data-ch="board" aria-label="게시판 선택" style="margin-bottom:10px">' + bopt('all', '전체 게시판') + bopt('me', '내 이야기만') + Object.keys(D.boards).map(function (k) { return bopt(k, D.boards[k][0]); }).join('') + '</select>';
     const list = s.comm.filter(function (c) { return UI.commBoard === 'all' || (UI.commBoard === 'me' ? c.about : c.board === UI.commBoard); });
     h += list.length ? list.map(cpostRow).join('') : '<div class="card empty"><span class="big">🦗</span>이 게시판은 조용하네요.</div>';
     return h;

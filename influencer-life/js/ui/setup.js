@@ -18,7 +18,7 @@
   function startScreen() {
     const save = IL.Store.load(), meta = IL.Store.meta(), seen = (meta.endings || []).length;
     const fl = ['💬', '❤️', '🔔', '📸', '🎬', '⭐', '🔥', '👥'].map(function (e, i) { return '<span style="left:' + (6 + i * 12) + '%;top:' + [12, 70, 30, 82, 18, 60, 44, 8][i] + '%;animation-delay:' + (i * 0.7) + 's">' + e + '</span>'; }).join('');
-    return '<div class="floaters">' + fl + '</div><div class="start"><div class="logo"><svg viewBox="0 0 24 24" width="46" height="46" fill="#fff"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.100 20.6l1.3-6.6L2.500 9.400l6.600-.8z"/></svg></div><h1>인플루언서 되기</h1><div class="en">INFLUENCER LIFE</div>' +
+    return '<div class="floaters">' + fl + '</div><div class="start"><div class="logo">' + IL.icon('starface') + '</div><h1>인플루언서 되기</h1><div class="en">INFLUENCER LIFE</div>' +
       '<p class="sub" style="max-width:280px;margin:6px 0 18px">팔로워 0명에서 시작하는<br>나만의 인터넷 유명인 인생</p>' +
       '<div class="btns col" style="width:100%;max-width:300px">' +
       (save && !save.ended ? '<button class="btn" data-a="continue">이어하기 · ' + esc(save.profile.nick) + ' (' + U.fmt(save.f) + '명)</button><button class="btn line" data-a="newgame">새 게임</button>' :
@@ -40,7 +40,7 @@
       '<div class="field"><label>프로필 이미지</label><div class="pick-grid">' + D.avatars.map(function (e) { return '<button data-a="pickav" data-e="' + e + '" class="' + (e === st.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div>' +
       '<div class="swatches">' + D.avatarBgs.map(function (c) { return '<button data-a="pickbg" data-c="' + c + '" class="' + (c === st.bg ? 'on' : '') + '" style="background:' + c + '" aria-label="배경색"></button>'; }).join('') + '</div></div>' +
       '<div class="field"><label>닉네임</label><input id="inNick" maxlength="12" placeholder="예: 말랑복숭아" value="' + esc(st.nick) + '" autocomplete="off"></div>' +
-      '<div class="field"><label>자기소개</label><input id="inBio" maxlength="40" placeholder="예: 평범한 일상을 특별하게 ✨" value="' + esc(st.bio) + '" autocomplete="off"></div>' +
+      '<div class="field"><label>자기소개</label><input id="inBio" maxlength="40" placeholder="예: 평범한 일상을 특별하게" value="' + esc(st.bio) + '" autocomplete="off"></div>' +
       '<div class="field"><label>팬들이 나를 부르는 호칭</label><div class="seg">' + D.calls.map(function (c) { return '<button data-a="pickcall" data-c="' + c + '" class="' + (c === st.call ? 'on' : '') + '">' + c + '</button>'; }).join('') + '</div></div>' +
       '<div class="sticky-b btns"><button class="btn ghost" style="flex:0 0 90px" data-a="setupback">이전</button><button class="btn" data-a="accountnext">다음</button></div>';
   }

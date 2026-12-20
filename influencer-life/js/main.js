@@ -2,6 +2,12 @@
 (function (g) {
   const IL = g.IL, G = IL.G, UI = IL.UI;
 
+  (function stripDraftEmoji() {
+    const re = /\s*\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*/gu, D = IL.D;
+    const clean = function (o) { Object.keys(o).forEach(function (k) { if (Array.isArray(o[k])) o[k] = o[k].map(function (x) { return typeof x === 'string' ? x.replace(re, '') : x; }); else if (o[k] && typeof o[k] === 'object') clean(o[k]); }); };
+    [D.dmCanned, D.rivalDrafts, D.myReplies].forEach(function (o) { if (o) clean(o); });
+  })();
+
   UI.boot = function () {
     UI.closeAllPages();
     if (G.s && G.s.ended) { UI.setup = null; UI.render(); UI.showEnding(G.report(), !!G.s.flags.collapsed); return; }
