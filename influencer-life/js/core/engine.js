@@ -209,11 +209,13 @@
     const likeBase = Math.max(1, Math.sqrt(ctx.views || 50));
     if (p.fan && !S.flags.firstFan) { S.flags.firstFan = 1; }
     if (p.tone === 'n' && !S.flags.firstHate) { S.flags.firstHate = 1; }
-    return {
+    const cm = {
       id: U.id('c'), nick: vnick(p), p: p.id, tone: p.tone, fan: !!p.fan, text: uniqueText(p, ctx),
       likes: Math.floor(Math.pow(U.rnd(), 2.2) * likeBase * (p.tone === 'n' ? 0.5 : 1)), rc: U.rnd() < 0.3 ? U.ri(1, Math.max(1, Math.floor(likeBase / 6))) : 0,
       t: t == null ? S.t : t, liked: false, reply: null
     };
+    if (G.regularize) G.regularize(cm, ctx);
+    return cm;
   }
   function commentCtx(post, extra) {
     return Object.assign({
@@ -361,7 +363,8 @@
     let viral = null;
     let vp = tpl.viral * (fmt.viral == null ? 1 : fmt.viral) * oViral * (1 + st.buzz / 150) * trendV * (1 + G.equip('viral')) * vBoost * (isAd ? 0.4 : 1);
     if (!G.unlocked('viral')) vp *= 0.35;
-    if (vp > 0 && U.rnd() < Math.min(0.6, vp)) {
+    const vroll = U.rnd();
+    if (vp > 0 && vroll < Math.min(0.6, vp)) {
       const maxTier = S.peakF < 500 ? 1 : S.peakF < 3000 ? 3 : S.peakF < 30000 ? 4 : 5;
       let tier = 1; while (tier < maxTier && U.rnd() < 0.3 + st.buzz / 600) tier++;
       const T = D.viralTiers[tier];
@@ -399,6 +402,8 @@
     if (adCtx) title = adCtx.title;
     if (extra.caption && !isAd) { title = extra.caption; if (extra.desc) post.desc = extra.desc; if (G.readText) { post.ci = G.readText(capSrc); post.ci.mis = !!mis; post.ci.label = extra.topicLabel || tpl.title; } post.free = !!(adCtx && !isAd); }
     post.title = title;
+    /* 아깝게 바이럴을 놓친 경우를 기억해 둔다 */
+    post.near = !viral && vp > 0.03 && vroll < Math.min(0.6, vp) * 1.7;
 
     const tailShare = P.tailShare * (viral ? 0.7 : 1);
     const now = Math.round(views * (1 - tailShare));
@@ -505,7 +510,7 @@
       }
     }
     if (boostNow) revealViral(p);
-    if (last) { if (p.vpend) revealViral(p); delete p.roll; }
+    if (last) { if (p.vpend) revealViral(p); delete p.roll; if (G.onRollEnd && !silent) G.onRollEnd(p); }
     return true;
   }
   G.rolling = function () { return !!S && S.posts.some(function (p) { return p.roll; }); };

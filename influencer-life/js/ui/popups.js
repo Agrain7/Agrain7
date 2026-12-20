@@ -46,6 +46,19 @@
         '<p class="desc">"' + esc(post.title) + '"\n지금 조회수 ' + U.fmt(post.views) + '회. 반응이 폭발적으로 늘고 있어요.</p><div class="btns"><button class="btn ghost" data-a="m" data-v="no">닫기</button><button class="btn" data-a="m" data-v="go">게시물 보기</button></div>', { center: true, dismiss: false })
         .then(function (r) { if (r === 'go') UI.open('post', { id: post.id }); });
     }
+    if (p.kind === 'recap') {
+      const r = p.r, P = G.plat();
+      IL.Sfx.play('pop');
+      return UI.modal('<div class="tiny center">' + r.day + '일차 정산</div><h3 class="center" style="margin-top:2px">' + (r.gain > 0 ? '오늘도 성장했어요' : r.gain < 0 ? '쉽지 않은 하루였어요' : '조용한 하루였어요') + '</h3>' +
+        '<div class="statrow"><div><b class="' + (r.gain >= 0 ? 'pos' : 'neg') + '">' + U.sign(r.gain) + '</b><span>' + P.unit + '</span></div><div><b>' + U.fmt(r.views) + '</b><span>조회</span></div><div><b>' + U.won(r.money) + '</b><span>수익</span></div></div>' +
+        (r.best ? '<div class="card" style="background:var(--soft);box-shadow:none"><div class="tiny">오늘의 대표 게시물 · 조회 ' + U.fmt(r.bestViews) + '</div><div class="bold" style="margin-top:2px">' + esc(r.best) + '</div>' + (r.cmt ? '<div class="sub" style="margin-top:8px">베스트 댓글 · ' + esc(r.cmt.nick) + '<br>"' + esc(r.cmt.text) + '"</div>' : '') + '</div>' : '') +
+        '<div class="card" style="background:var(--soft);box-shadow:none"><b>내일은</b>' + r.next.map(function (x) { return '<div style="margin-top:6px;font-size:14px">' + esc(x) + '</div>'; }).join('') + '</div><button class="btn" data-a="m">내일도 달려 보자</button>', { center: true, dismiss: false });
+    }
+    if (p.kind === 'starter') {
+      const sp = D.iap.find(function (x) { return x.id === 'starter'; });
+      return UI.modal('<div class="ico">🎒</div><h3 class="center">좋은 출발이에요!</h3><p class="desc center">첫 성과를 낸 크리에이터를 위한 스타터 팩이에요.\n다이아 60개와 게임머니 100만 원으로 장비부터 갖춰 보세요.\n한 번만 살 수 있어요.</p><div class="btns col"><button class="btn" data-a="m" data-v="buy">' + U.comma(sp.price) + '원으로 받기</button><button class="btn ghost" data-a="m" data-v="no">괜찮아요</button></div>' + (IL.CONFIG.simulatedPayment ? '<p class="tiny center" style="margin-top:10px">테스트 결제 — 실제 청구 없음. 이 안내는 다시 뜨지 않아요.</p>' : ''), { center: true, dismiss: false })
+        .then(function (v) { if (v !== 'buy') return; return IL.Pay.buy('starter').then(function (ok) { if (ok) { IL.Sfx.play('ach'); UI.toast('스타터 팩 구매 완료!', '', '🎒'); } }); });
+    }
     if (p.kind === 'fanname') return UI.askFandom(true);
     if (p.kind === 'event') return eventPopup(p);
     if (p.kind === 'crisis') { if (G.s.crisis && !G.s.crisis.responded) { IL.Sfx.play('bad'); IL.Sfx.vibe([100, 60, 100]); return UI.showCrisis(); } return; }
@@ -85,7 +98,7 @@
       const r = D.responses.find(function (x) { return x.id === c.resp; });
       return UI.alert({ icon: '🚨', title: d.title, desc: d.desc, html: status + '<p class="desc">이미 "' + r.name + '"(으)로 대응했어요. 시간이 지나면 가라앉습니다.\n입장문 콘텐츠나 해명 라이브로 더 빨리 진정시킬 수 있어요.</p>', center: false });
     }
-    const idx = await UI.choose({ icon: '🚨', tag: '논란 발생! · ' + d.kind, tagCls: 'bad', title: d.title, desc: d.desc, html: status + '<div class="bold" style="margin-bottom:8px">어떻게 대응할까요?</div>', choices: D.responses.map(function (r) { return r.emoji + ' ' + r.name; }), later: '조금 더 지켜본다 (나중에 대응)' });
+    const idx = await UI.choose({ icon: '🚨', tag: '논란 발생! · ' + d.kind, tagCls: 'bad', title: d.title, desc: d.desc, html: status + '<button class="btn line sm" style="width:100%;margin-bottom:12px" data-a="crisisgem">🧯 위기관리 컨설팅으로 열기 -40 · 💎 40 (보유 ' + (s.gems || 0) + ')</button><div class="bold" style="margin-bottom:8px">어떻게 대응할까요?</div>', choices: D.responses.map(function (r) { return r.emoji + ' ' + r.name; }), later: '조금 더 지켜본다 (나중에 대응)' });
     if (idx < 0 || isNaN(idx)) { UI.toast('홈의 빨간 배너에서 언제든 대응할 수 있어요'); return; }
     const res = G.respondCrisis(D.responses[idx].id);
     if (!res) return;
@@ -93,6 +106,11 @@
     if (res.tier === 0) UI.confetti(['🕊️', '✨', '💖'], 14);
     return UI.alert({ icon: ['🕊️', '😮‍💨', '🔥'][res.tier], title: ['대응 대성공!', '무난하게 넘어갔어요', '상황이 악화됐어요…'][res.tier], desc: res.text, html: UI.fxChips(res.effects) + (res.resolved ? '<p class="desc center">논란이 마무리됐어요.</p>' : '<p class="tiny center" style="margin-bottom:12px">남은 열기 ' + Math.round(G.s.crisis ? G.s.crisis.heat : 0) + ' — 시간이 지나면 가라앉아요.</p>') });
   };
+  UI.on('crisisgem', function () {
+    const r = G.spendGems('gs_calm');
+    if (r.error) { UI.toast(r.error === '다이아가 부족해요' ? '다이아가 부족해요. 스토어에서 모을 수 있어요' : r.error); return; }
+    IL.Sfx.play('coin'); UI.toast('전문가가 붙어 열기가 한풀 꺾였어요', '', '🧯'); UI.closeModal(-1);
+  });
   UI.on('crisis', function () { UI.showCrisis().then(function () { UI.afterAction(); }); });
 
   /* 엔딩 화면 */

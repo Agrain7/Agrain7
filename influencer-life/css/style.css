@@ -730,3 +730,8 @@ body[data-plat=text] .ubtn { background: var(--pc); }
 .hero .fnum.down { animation: numDown .9s; }
 @keyframes numUp { 0% { color: var(--mint); transform: translateY(3px); } 100% { color: var(--ink); transform: none; } }
 @keyframes numDown { 0% { color: var(--red); } 100% { color: var(--ink); } }
+
+/* ═════════ v2.1 ═════════ */
+.cmt .who .fanb.reg { background: #fff3bf; color: #9a6b00; }
+.frrow { display: flex; align-items: center; gap: 10px; padding: 10px 0 0; margin-top: 10px; border-top: 1px solid var(--line); }
+.offerbar { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff9e6; border: 1px solid #ffe08a; border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; }

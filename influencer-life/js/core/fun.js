@@ -126,3 +126,99 @@
     return prevAct ? prevAct(post) : null;
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* ───── 심리 기반 장치 ─────
+   아깝게 놓침(near-miss), 목표 직전 알림, 개인 신기록, 단골 팬, 하루 정산, 상황에 맞는 제안 */
+(function (g) {
+  const IL = g.IL, D = IL.D, U = IL.U, G = IL.G;
+  const S = function () { return G.s; };
+
+  /* 반응이 다 들어온 뒤: 신기록·아까운 실패·목표 직전 알림 */
+  G.onRollEnd = function (p) {
+    const s = S(); s.best = s.best || { views: 0, likes: 0, gain: 0 };
+    const rec = [];
+    [['views', s.plat === 'text' ? '노출' : '조회수'], ['likes', '좋아요'], ['gain', G.plat().unit + ' 증가']].forEach(function (x) {
+      if (p[x[0]] > s.best[x[0]]) { if (s.best[x[0]] > 0 && s.hist.posts >= 3) rec.push(x[1] + ' ' + U.fmt(p[x[0]])); s.best[x[0]] = p[x[0]]; }
+    });
+    if (rec.length) { s.gems = (s.gems || 0) + 2; s.hist.records = (s.hist.records || 0) + 1; G.notify('sys', '🏅', '개인 신기록! ' + rec.join(' · ') + ' — 다이아 +2', { s: 'post', id: p.id }, true); }
+    if (p.near && !p.viral && !p.ad) G.notify('sys', '😮', '아깝다! "' + (p.title.length > 12 ? p.title.slice(0, 12) + '…' : p.title) + '"이(가) 바이럴 직전까지 갔어요. 비슷한 결로 한 번 더 올려 볼 만해요.', { s: 'create' });
+    /* 목표 직전: 다음 등급·해금까지 12% 이내 */
+    const nx = G.nextLevel();
+    if (nx && s.f >= nx.min * 0.88 && s.nudgeLv !== nx.min) { s.nudgeLv = nx.min; G.notify('sys', '🎯', '조금만 더! ' + nx.emoji + ' ' + nx.name + '까지 ' + U.fmt(nx.min - s.f) + '명 남았어요.', { s: 'create' }, true); }
+    const ul = D.unlocks.find(function (u) { return s.peakF < u.f; });
+    if (ul && s.f >= ul.f * 0.85 && s.nudgeUl !== ul.f && (!nx || ul.f !== nx.min)) { s.nudgeUl = ul.f; G.notify('sys', '🔓', '"' + ul.name + '" 해금까지 ' + U.fmt(ul.f - s.f) + '명!', { s: 'create' }); }
+    /* 첫 성공의 순간에 딱 한 번 스타터 팩을 보여 준다 */
+    const owned = IL.Store.meta().iap || {};
+    if (!owned.starter && !s.flags.starterShown && (p.viral || s.f >= 1000)) { s.flags.starterShown = 1; s.queue.push({ kind: 'starter' }); }
+  };
+
+  /* 단골 팬 */
+  G.regularize = function (c, ctx) {
+    const s = S(); if (!s || s.f < 100 || c.tone !== 'p' || ctx.regUsed) return;
+    s.regulars = s.regulars || [];
+    if (s.regulars.length && U.rnd() < (c.fan ? 0.55 : 0.12)) {
+      const r = U.pick(s.regulars); ctx.regUsed = 1;
+      r.n++; c.nick = r.nick; c.reg = r.n; c.fan = true;
+      const ms = D.cmtRegular[r.n]; if (ms) c.text = U.pick(ms);
+    } else if (c.fan && s.regulars.length < 6 && U.rnd() < 0.35) { s.regulars.push({ nick: c.nick, n: 1 }); ctx.regUsed = 1; }
+  };
+
+  /* 등급이 오르면 하루 동안만 뜨는 기념 패키지 */
+  G.offer = function () { const s = S(); return s && s.offer && s.t < s.offer.until ? s.offer : null; };
+  const prevHour = G.onHour;
+  G.onHour = function () {
+    if (prevHour) prevHour();
+    const s = S(), li = G.levelIdx(s.peakF);
+    if (s.offerLv == null) s.offerLv = li;
+    if (li > s.offerLv) { s.offerLv = li; if (li >= 2) { s.offer = { id: 'celebrate', until: s.t + 24, label: D.levels[li].name + ' 달성 기념' }; G.notify('offer', '🎉', D.levels[li].name + ' 달성 기념 패키지가 24시간 동안 열렸어요.', { s: 'store' }); } }
+  };
+  const grant0 = G.grantIAP;
+  G.grantIAP = function (id) {
+    const p = grant0(id); if (p && p.boosts) { const s = S(); Object.keys(p.boosts).forEach(function (k) { s.boosts[k] = (s.boosts[k] || 0) + p.boosts[k]; }); if (s.offer && s.offer.id === id) s.offer = null; G.save(); }
+    return p;
+  };
+
+  /* 하루 정산: 날이 바뀔 때 오늘 한 일을 보여 주고 내일을 예고한다 */
+  const prevDay = G.onNewDay;
+  G.onNewDay = function () {
+    const s = S(), ds = s.dayStat || { f0: s.f, posts: 0 };
+    const recap = { day: G.day() - 1, gain: s.f - ds.f0, posts: ds.posts || 0, views: s.totalViews - (ds.v0 != null ? ds.v0 : s.totalViews), money: s.totalMoney - (ds.m0 != null ? ds.m0 : s.totalMoney) };
+    const todays = s.posts.filter(function (p) { return s.t - p.t <= 26 && !p.deleted; }).sort(function (a, b) { return b.views - a.views; })[0];
+    if (todays) { recap.best = todays.title; recap.bestViews = todays.views; const bc = todays.cmts.slice().sort(function (a, b) { return b.likes - a.likes; })[0]; if (bc) recap.cmt = { nick: bc.nick, text: bc.text }; }
+    if (prevDay) prevDay();
+    s.dayStat.v0 = s.totalViews; s.dayStat.m0 = s.totalMoney;
+    const nt = D.trends.find(function (t) { return t.id === s.trendNext; }), d = G.duel();
+    recap.next = []; if (d) recap.next.push('🥊 @' + d.r.nick + '와(과)의 대결 ' + (d.left ? d.left + '일 남음' : '오늘 마감') + ' · ' + (d.lead ? '앞서는 중' : '뒤지는 중'));
+    if (s.trend && G.day() >= s.trend.until && nt) recap.next.push('📈 곧 트렌드가 바뀔 조짐이 보여요');
+    recap.next.push('🎯 새 미션 3개가 도착했어요');
+    if (recap.posts > 0 || recap.gain !== 0) { s.queue = s.queue.filter(function (q) { return q.kind !== 'recap'; }); s.queue.push({ kind: 'recap', r: recap }); }
+  };
+
+  /* ───── 친구 코드: 서버 없이 친구와 기록을 주고받는다 ─────
+     내 계정 요약을 문자열로 만들어 메신저로 보내고, 받은 코드를 붙여 넣으면 친구가 순위에 나타난다. */
+  function hash(str) { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 65521; return h.toString(36); }
+  function myId() { let m = IL.Store.meta(); if (!m.uid) m = IL.Store.setMeta({ uid: Math.random().toString(36).slice(2, 10) }); return m.uid; }
+  G.myCode = function () {
+    const s = S(); if (!s) return '';
+    const o = { i: myId(), n: s.profile.nick, e: s.profile.avatar.emoji, b: s.profile.avatar.bg, p: s.plat, c: s.profile.cat, f: s.f, k: s.peakF, v: s.totalViews, d: G.day(), a: s.ach.length, t: s.profile.title || '', w: Date.now() };
+    const body = btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+    return 'IL1.' + body + '.' + hash(body);
+  };
+  G.friends = function () { return (IL.Store.meta().friends || []).slice().sort(function (a, b) { return b.f - a.f; }); };
+  G.addFriend = function (code) {
+    try {
+      const m = String(code || '').trim().match(/^IL1\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)$/); if (!m || hash(m[1]) !== m[2]) return { error: '올바른 친구 코드가 아니에요' };
+      const o = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+      if (!o.i || typeof o.n !== 'string' || typeof o.f !== 'number') return { error: '코드를 읽을 수 없어요' };
+      if (o.i === myId()) return { error: '내 코드예요. 친구가 보낸 코드를 넣어 주세요' };
+      const fr = { id: o.i, nick: o.n.slice(0, 12), emoji: String(o.e || '🙂').slice(0, 4), bg: /^#[0-9a-f]{6}$/i.test(o.b) ? o.b : '#e8e3ff', plat: D.platforms[o.p] ? o.p : 'photo', cat: D.cats[o.c] ? o.c : 'daily', f: Math.max(0, Math.round(o.f)), peak: Math.round(o.k || o.f), views: Math.round(o.v || 0), day: Math.round(o.d || 1), ach: Math.round(o.a || 0), title: String(o.t || '').slice(0, 20), at: o.w || Date.now() };
+      const list = (IL.Store.meta().friends || []).filter(function (x) { return x.id !== fr.id; });
+      const old = (IL.Store.meta().friends || []).find(function (x) { return x.id === fr.id; });
+      if (old && old.at > fr.at) return { error: '이미 더 최근 기록이 있어요' };
+      list.push(fr); if (list.length > 30) list.shift();
+      IL.Store.setMeta({ friends: list });
+      return { ok: true, friend: fr, updated: !!old, diff: old ? fr.f - old.f : 0 };
+    } catch (e) { return { error: '코드를 읽을 수 없어요' }; }
+  };
+  G.removeFriend = function (id) { IL.Store.setMeta({ friends: (IL.Store.meta().friends || []).filter(function (x) { return x.id !== id; }) }); };
+})(typeof globalThis !== 'undefined' ? globalThis : window);

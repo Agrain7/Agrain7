@@ -26,7 +26,7 @@
         if (c.reply) r = '<div class="reply"><b>' + esc(G.s.profile.nick) + '</b> ' + esc(c.reply.text) + '</div>' + (c.reply.back ? '<div class="reply"><b>' + esc(c.nick) + '</b> ' + esc(c.reply.back) + '</div>' : '');
         else if (replyOpen === c.id) r = '<div class="reply-tones"><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="kind">🥰 다정하게</button><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="wit">😜 재치 있게</button><button data-a="reply" data-p="' + p.id + '" data-c="' + c.id + '" data-t="firm">😐 단호하게</button></div><div class="tinrow"><input class="tin" id="rin" maxlength="80" placeholder="직접 답글 쓰기" autocomplete="off"><button class="btn sm" data-a="replytxt" data-p="' + p.id + '" data-c="' + c.id + '">등록</button></div>';
         if (c.liked && c.heartBack) r += '<div class="reply"><b>' + esc(c.nick) + '</b> ' + esc(c.heartBack) + '</div>';
-        return '<div class="cmt' + (c.tone === 'n' ? ' neg' : '') + '">' + UI.vnAv(c.nick) + '<div class="grow"><div class="who">' + esc(c.nick) + (c.fan ? '<span class="fanb">팬</span>' : '') + ' <span class="tiny">' + G.ago(c.t) + '</span></div><div class="body">' + esc(c.text) + '</div>' +
+        return '<div class="cmt' + (c.tone === 'n' ? ' neg' : '') + '">' + UI.vnAv(c.nick) + '<div class="grow"><div class="who">' + esc(c.nick) + (c.reg >= 3 ? '<span class="fanb reg">단골 ' + c.reg + '</span>' : c.fan ? '<span class="fanb">팬</span>' : '') + ' <span class="tiny">' + G.ago(c.t) + '</span></div><div class="body">' + esc(c.text) + '</div>' +
           '<div class="acts"><button class="' + (c.liked ? 'on' : '') + '" data-a="clike" data-p="' + p.id + '" data-c="' + c.id + '" data-quiet="1">' + (c.liked ? '♥' : '♡') + ' ' + U.fmt(c.likes + (c.liked ? 1 : 0)) + '</button>' + (c.reply ? '<span>답글 ' + c.rc + '</span>' : '<button data-a="ropen" data-c="' + c.id + '">답글 달기' + (c.rc ? ' · ' + c.rc : '') + '</button>') + '</div>' + r + '</div></div>';
       }).join('') + '</div>';
       if (p.comments > p.cmts.length) h += '<div class="tiny center" style="margin-top:8px">외 ' + U.fmt(p.comments - p.cmts.length) + '개의 댓글</div>';
@@ -57,7 +57,10 @@
     title: '라이벌 인플루언서',
     render: function () {
       const s = G.s, list = G.rivalList();
-      let h = '<div class="sub" style="margin-bottom:10px">같은 세계에서 활동하는 인플루언서들이에요. 매일 스스로 성장합니다.</div>', meShown = false, rank = 0;
+      const fr = G.friends();
+      let h = '<div class="card"><div class="row between"><b>친구와 겨루기</b><button class="btn sm" data-a="frshare">내 코드 보내기</button></div><div class="sub" style="margin:6px 0 10px">친구가 보낸 코드를 붙여 넣으면 친구의 기록이 순위에 나타나요. 서로 코드를 다시 주고받으면 최신 기록으로 바뀝니다.</div><div class="tinrow"><input class="tin" id="frIn" placeholder="친구 코드 붙여 넣기 (IL1.…)" autocomplete="off"><button class="btn sm ghost" data-a="fradd">추가</button></div>' +
+        (fr.length ? fr.map(function (f) { const diff = f.f - s.f; return '<div class="frrow">' + UI.av({ emoji: f.emoji, bg: f.bg }, 'sm') + '<span class="grow"><b>' + esc(f.nick) + '</b> <span class="chip">친구</span><span class="tiny" style="display:block">' + D.platforms[f.plat].name + ' · ' + f.day + '일차 · 업적 ' + f.ach + '개 · ' + friendAgo(f.at) + ' 기록</span></span><span style="text-align:right"><b>' + U.fmt(f.f) + '</b><span class="tiny ' + (diff > 0 ? 'neg' : 'pos') + '" style="display:block">' + (diff > 0 ? U.fmt(diff) + ' 뒤짐' : U.fmt(-diff) + ' 앞섬') + '</span></span><button class="chip" data-a="frdel" data-id="' + f.id + '" aria-label="친구 삭제">✕</button></div>'; }).join('') : '') + '</div>';
+      h += '<div class="sub" style="margin-bottom:10px">같은 세계에서 활동하는 인플루언서들이에요. 매일 스스로 성장합니다.</div>', meShown = false, rank = 0;
       const me = function () { meShown = true; rank++; return '<div class="rival me"><span class="rank">' + rank + '</span>' + UI.myAv('sm') + '<span class="grow"><span class="bold">' + UI.myName() + ' <span class="chip pc">나</span></span></span><b>' + U.fmt(s.f) + '</b></div>'; };
       list.forEach(function (r) {
         if (!meShown && s.f >= r.f) h += me();
@@ -70,6 +73,19 @@
       return h;
     }
   };
+  function friendAgo(at) { const d = Math.floor((Date.now() - at) / 864e5); return d <= 0 ? '오늘' : d + '일 전'; }
+  UI.on('frshare', function () {
+    const code = G.myCode();
+    UI.modal('<h3>내 친구 코드</h3><p class="desc">이 코드를 메신저로 친구에게 보내세요. 지금 내 기록(' + G.plat().unit + ' ' + U.fmt(G.s.f) + '명)이 담겨 있어요. 사진·대화 내용은 들어가지 않아요.</p><div class="field"><textarea id="expTxt" rows="4" readonly style="font-size:11px">' + esc(code) + '</textarea></div><div class="btns"><button class="btn ghost" data-a="m">닫기</button><button class="btn" data-a="copysave">복사하기</button></div>', { center: true });
+  });
+  UI.on('fradd', function () {
+    const el = UI.$('#frIn'), r = G.addFriend(el ? el.value : '');
+    if (r.error) { UI.toast(r.error); return; }
+    IL.Sfx.play('up');
+    UI.toast(r.updated ? r.friend.nick + '님의 기록을 갱신했어요' + (r.diff ? ' (' + U.sign(r.diff) + '명)' : '') : r.friend.nick + '님과 친구가 됐어요!', '', '🤝');
+    rerender();
+  });
+  UI.on('frdel', function (d) { G.removeFriend(d.id); rerender(); });
   function relLabel(rel) { return rel >= 50 ? '💛 절친' : rel >= 20 ? '🙂 우호적' : rel > -20 ? '😐 서먹한 사이' : rel > -50 ? '😒 견제 중' : '⚔️ 앙숙'; }
   UI.on('rival', function (d) {
     const r = G.rivalList().find(function (x) { return x.id === d.id; }); if (!r) return;

@@ -183,7 +183,7 @@
       h += '<div class="sec-title">다이아로 교환</div>' + D.gemShop.map(function (it) {
         return '<div class="item"><span class="ie">' + it.emoji + '</span><div class="grow"><div class="bold">' + it.name + '</div><div class="tiny">' + it.desc + '</div></div><button class="btn sm" data-a="gembuy" data-id="' + it.id + '"' + ((s.gems || 0) < it.cost ? ' disabled' : '') + '>💎 ' + it.cost + '</button></div>';
       }).join('');
-      h += '<div class="sec-title">상품</div>' + D.iap.map(function (p) {
+      h += '<div class="sec-title">상품</div>' + D.iap.filter(function (p) { return !p.hidden || (G.offer() && G.offer().id === p.id); }).map(function (p) {
         const has = p.once && owned[p.id];
         return '<div class="item' + (has ? ' owned' : '') + '"><span class="ie">' + p.emoji + '</span><div class="grow"><div class="bold">' + p.name + (p.tag ? ' <span class="chip hot">' + p.tag + '</span>' : '') + '</div>' + (p.desc ? '<div class="tiny">' + p.desc + '</div>' : '') + '</div>' + (has ? '<span class="chip good">구매 완료</span>' : '<button class="btn sm" data-a="iap" data-id="' + p.id + '">' + U.comma(p.price) + '원</button>') + '</div>';
       }).join('');

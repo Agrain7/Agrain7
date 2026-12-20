@@ -28,6 +28,9 @@
     const boosts = Object.keys(s.boosts).filter(function (k) { return s.boosts[k] > 0; });
     if (boosts.length) h += '<div class="chips" style="margin-bottom:12px">' + boosts.map(function (k) { return '<span class="chip gold">⚡ ' + G.boostName(k) + ' ×' + s.boosts[k] + '</span>'; }).join('') + '</div>';
 
+    /* 등급 달성 기념 패키지(24시간 한정) */
+    const of = G.offer();
+    if (of) h += '<button class="offerbar" data-a="open" data-p="store"><span style="font-size:24px">🎉</span><span class="grow"><b>' + esc(of.label) + ' 패키지</b><span class="tiny" style="display:block">다이아 150 + 부스트 4개 · ' + (of.until - s.t) + '시간 뒤 사라져요</span></span><span class="chip gold">2,500원</span></button>';
     /* 떡상 타임 */
     const sg = G.surge();
     if (sg) h += '<button class="surge" data-a="tab" data-t="create"><span class="se">⚡</span><span class="grow"><b>떡상 타임 · 노출 ' + sg.mult + '배</b><span style="display:block;font-size:13px;opacity:.9">' + (sg.label ? '"' + sg.label + '" 콘텐츠를 ' : '지금 ') + '올리기 시작하면 적용 · ' + (sg.until - s.t) + '시간 남음</span></span><span>›</span></button>';
@@ -46,7 +49,8 @@
     }
     const rolling = s.posts.filter(function (p) { return p.roll; });
     if (rolling.length) { const rp = rolling[0], pct = Math.round((1 - G.rollLeft(rp) / rp.roll.h) * 100);
-      h += '<button class="rollbar" data-a="open" data-p="post" data-id="' + rp.id + '"><span class="dotlive"></span><span class="grow"><b>반응이 들어오는 중</b><span class="tiny ell" style="display:block">' + esc(rp.title) + '</span><span class="bar" style="margin-top:6px;display:block"><i style="width:' + pct + '%"></i></span></span><span class="tiny">' + U.fmt(rp.views) + '회</span></button>'; }
+      h += '<button class="rollbar" data-a="open" data-p="post" data-id="' + rp.id + '"><span class="dotlive"></span><span class="grow"><b>반응이 들어오는 중</b><span class="tiny ell" style="display:block">' + esc(rp.title) + '</span><span class="bar" style="margin-top:6px;display:block"><i style="width:' + pct + '%"></i></span></span><span class="tiny">' + U.fmt(rp.views) + '회</span></button>'
+      h += '<button class="btn ghost sm" style="width:100%;margin:-4px 0 12px" data-a="rush">⏩ 기다리지 않고 지금 반응 다 보기</button>'; }
     h += '<div class="btns" style="margin-bottom:12px"><button class="btn" data-a="tab" data-t="create">콘텐츠 올리기</button><button class="btn ghost" style="flex:0 0 124px;white-space:nowrap;padding:0 10px" data-a="timemenu">시간 보내기</button></div>';
 
     const q = function (page, e, name, badge, lock) { return '<button data-a="open" data-p="' + page + '" class="' + (lock ? 'locked' : '') + '"><span class="e">' + e + '</span>' + name + (badge ? '<span class="badge">' + badge + '</span>' : '') + '</button>'; };
@@ -82,6 +86,14 @@
     h += about ? cpostRow(about) : '<div class="card sub">아직 아무도 내 얘기를 하지 않아요. 유명해지면 달라지겠죠?</div>';
     return h;
   };
+  UI.on('rush', function () {
+    const gems = G.s.gems || 0;
+    UI.modal('<h3>반응 바로 보기</h3><p class="desc">남은 반응을 기다리지 않고 한 번에 받아요.</p><button class="choice" data-a="m" data-v="ad">' + (G.noAds() ? '바로 받기 (광고 제거 적용)' : '광고 보고 받기') + ' <span class="tiny">오늘 ' + (G.adLimit() - G.s.adsToday) + '회 남음</span></button><button class="choice" data-a="m" data-v="gem">💎 5개로 받기 <span class="tiny">보유 ' + gems + '</span></button><button class="btn ghost" data-a="m" data-v="no">그냥 기다릴게요</button>')
+      .then(function (v) {
+        if (v === 'gem') { if (gems < 5) { UI.toast('다이아가 부족해요'); return; } G.s.gems -= 5; G.rushRoll(); IL.Sfx.play('up'); UI.afterAction(); }
+        else if (v === 'ad') IL.Ads.showRewarded().then(function (ok) { if (!ok) return; const r = G.claimAdReward('rush'); if (r.error) { UI.toast(r.error); return; } IL.Sfx.play('up'); UI.afterAction(); });
+      });
+  });
   UI.on('mission', function (d) { const t = G.claimMission(d.id); if (t) { IL.Sfx.play('coin'); UI.toast('미션 완료! ' + t, '', '🎯'); if (/올클리어/.test(t)) UI.confetti(null, 18); UI.refresh(); } });
   UI.on('guide', function (d) { const n = G.claimGuide(d.id); if (n) { IL.Sfx.play('coin'); UI.toast('다이아 +' + n, '', '💎'); UI.refresh(); } });
   function duelCard(du) {
